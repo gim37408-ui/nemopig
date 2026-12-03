@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>네모돼지의 미로 탈출</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;margin:0;padding:8px;background:#e0f2fe;font-family:sans-serif;overflow:hidden;touch-action:none}
+.hud{display:flex;gap:18px;font-size:15px;font-weight:700;color:#1e293b;margin-bottom:6px;background:rgba(255,255,255,.8);padding:5px 14px;border-radius:20px;box-shadow:0 2px 6px rgba(0,0,0,.08);flex-shrink:0}
+.main{flex:1;display:flex;align-items:center;justify-content:center;gap:20px;width:100%;min-height:0}
+.main.right{flex-direction:row-reverse}
+.pad{display:flex;flex-direction:column;align-items:center;gap:12px;flex-shrink:0}
+.joy-base{width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.7);border:3px solid #2563eb;position:relative;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,.1);touch-action:none}
+.joy-stick{width:40px;height:40px;border-radius:50%;background:#2563eb;position:absolute;box-shadow:0 2px 6px rgba(0,0,0,.25);pointer-events:none}
+.dpad{display:grid;grid-template-columns:repeat(3,38px);grid-template-rows:repeat(3,38px);gap:4px}
+.dbtn{background:#fff;border:2px solid #2563eb;border-radius:8px;color:#1e293b;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.dbtn:active{background:#2563eb;color:#fff}
+.wrap{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0}
+canvas{border:4px solid #222;background:#fff;box-shadow:0 6px 16px rgba(0,0,0,.15);display:block}
+.ctrl{margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;flex-shrink:0}
+label{font-size:13px;font-weight:700;color:#1e293b}
+input,select{padding:5px 7px;font-size:13px;font-weight:700;border:2px solid #2563eb;border-radius:6px;background:#fff;color:#1e293b}
+input{width:52px;text-align:center}
+.btn{padding:6px 11px;font-size:13px;font-weight:700;border:none;border-radius:6px;background:#2563eb;color:#fff;cursor:pointer}
+#bgmBtn{background:#10b981}
+#bgmBtn.off{background:#64748b}
+#handBtn{background:#8b5cf6}
+#hintBtn{background:#f59e0b}
+#hintBtn.on{background:#ef4444}
+@media(max-width:768px){
+  .main,.main.right{flex-direction:column-reverse;gap:10px}
+  .pad{flex-direction:row;gap:18px}
+  .main.right .pad{flex-direction:row-reverse}
+  .joy-base{width:92px;height:92px}
+  .joy-stick{width:34px;height:34px}
+  .dpad{grid-template-columns:repeat(3,34px);grid-template-rows:repeat(3,34px)}
+}
+</style>
+</head>
+<body>
+<div class="hud" id="hud"><span>시간: <b id="tmTxt">0.0</b>초</span><span>걸음: <b id="stTxt">0</b>회</span></div>
+<div class="main" id="mainArea">
+  <div class="pad" id="pad">
+    <div class="joy-base" id="joyBase"><div class="joy-stick" id="joyStick"></div></div>
+    <div class="dpad">
+      <div></div><button class="dbtn" data-dir="U">▲</button><div></div>
+      <button class="dbtn" data-dir="L">◀</button><div></div><button class="dbtn" data-dir="R">▶</button>
+      <div></div><button class="dbtn" data-dir="D">▼</button><div></div>
+    </div>
+  </div>
+  <div class="wrap"><canvas id="c" width="700" height="700"></canvas></div>
+</div>
+<div class="ctrl" id="bar">
+  <label for="sz">크기:</label><input type="number" id="sz" value="10" min="5" max="100">
+  <label for="md">모드:</label>
+  <select id="md" onchange="draw()">
+    <option value="normal">일반 모드</option>
+    <option value="dark">시야 제한</option>
+  </select>
+  <button class="btn" id="hintBtn" onclick="toggleHint()">정답 보기 (H)</button>
+  <button class="btn" id="handBtn" onclick="toggleHand()">조작: 왼쪽</button>
+  <button class="btn" id="bgmBtn" onclick="toggleBgm()">BGM: ON</button>
+  <button class="btn" onclick="init()">새 미로</button>
+</div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),hud=document.getElementById('hud'),tmTxt=document.getElementById('tmTxt'),stTxt=document.getElementById('stTxt'),mainArea=document.getElementById('mainArea'),bar=document.getElementById('bar'),pad=document.getElementById('pad'),sz=document.getElementById('sz'),md=document.getElementById('md'),bgmBtn=document.getElementById('bgmBtn'),handBtn=document.getElementById('handBtn'),hintBtn=document.getElementById('hintBtn'),joyBase=document.getElementById('joyBase'),joyStick=document.getElementById('joyStick');
+let R=21,C=21,S=20,M=[],P={r:1,c:1},G={r:19,c:19},ac=null,bgmOn=true,tm=null,ni=0,joyTimer=null,joyDir=null,isRight=false,showHint=false,drag=false,steps=0,startT=0,clockTm=null,started=false;
+const notes=[261.63,329.63,392,523.25,392,329.63,293.66,349.23,440,587.33,440,349.23,329.63,392,493.88,392];
+
+function startClock(){
+  if(started)return;started=true;startT=performance.now();
+  clockTm=setInterval(()=>{tmTxt.textContent=((performance.now()-startT)/1000).toFixed(1);},100);
+}
+function stopClock(){started=false;if(clockTm){clearInterval(clockTm);clockTm=null;}}
+function toggleHint(){showHint=!showHint;hintBtn.textContent=showHint?'정답 숨기기 (H)':'정답 보기 (H)';hintBtn.classList.toggle('on',showHint);draw();}
+function findPath(){
+  const q=[{r:P.r,c:P.c}],vis=Array.from({length:R},()=>Array(C).fill(0)),par=Array.from({length:R},()=>Array(C).fill(null));
+  vis[P.r][P.c]=1;
+  const dirs=[{dr:-1,dc:0},{dr:1,dc:0},{dr:0,dc:-1},{dr:0,dc:1}];
+  while(q.length){
+    const cur=q.shift();
+    if(cur.r===G.r&&cur.c===G.c){
+      const path=[];let p=cur;
+      while(p){path.push(p);p=par[p.r][p.c];}
+      return path.reverse();
+    }
+    for(const d of dirs){
+      const nr=cur.r+d.dr,nc=cur.c+d.dc;
+      if(nr>=0&&nr<R&&nc>=0&&nc<C&&M[nr][nc]===0&&!vis[nr][nc]){vis[nr][nc]=1;par[nr][nc]=cur;q.push({r:nr,c:nc});}
+    }
+  }
+  return[];
+}
+function toggleHand(){isRight=!isRight;mainArea.classList.toggle('right',isRight);handBtn.textContent=isRight?'조작: 오른쪽':'조작: 왼쪽';}
+function initAudio(){
+  if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();
+  if(ac.state==='suspended')ac.resume();
+  if(bgmOn&&!tm)tm=setInterval(()=>{if(bgmOn){tone(notes[ni%notes.length],.22,'triangle',.06);ni++;}},240);
+}
+function tone(f,d,t,v){
+  if(!ac||!bgmOn)return;
+  const o=ac.createOscillator(),g=ac.createGain();
+  o.type=t;o.frequency.setValueAtTime(f,ac.currentTime);
+  g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);
+  o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d);
+}
+function toggleBgm(){bgmOn=!bgmOn;bgmBtn.textContent=bgmOn?'BGM: ON':'BGM: OFF';bgmBtn.classList.toggle('off',!bgmOn);if(bgmOn)initAudio();else{clearInterval(tm);tm=null;}}
+function resize(){
+  const isMob=window.innerWidth<=768,barH=(bar.offsetHeight||45)+(hud.offsetHeight||32);
+  const w=isMob?window.innerWidth-20:window.innerWidth-(pad.offsetWidth||120)-48;
+  const h=isMob?window.innerHeight-barH-(pad.offsetHeight||110)-42:window.innerHeight-barH-36;
+  const s=Math.max(180,Math.min(w,h));c.width=s;c.height=s;S=s/C;if(M.length)draw();
+}
+function gen(){
+  M=Array.from({length:R},()=>Array(C).fill(1));
+  (function carve(r,col){
+    M[r][col]=0;
+    const dirs=[{dr:-2,dc:0},{dr:2,dc:0},{dr:0,dc:-2},{dr:0,dc:2}].sort(()=>Math.random()-.5);
+    for(const d of dirs){
+      const nr=r+d.dr,nc=col+d.dc;
+      if(nr>0&&nr<R-1&&nc>0&&nc<C-1&&M[nr][nc]===1){M[r+d.dr/2][col+d.dc/2]=0;carve(nr,nc);}
+    }
+  })(1,1);
+}
+function drawPig(px,py,s){
+  const p=s*.1,w=s-p*2,sx=px+p,sy=py+p;
+  x.fillStyle='#fff';x.fillRect(sx,sy,w,w);x.strokeStyle='#000';x.lineWidth=Math.max(1.2,w*.045);x.strokeRect(sx,sy,w,w);
+  x.fillStyle='#000';const er=Math.max(1,w*.018);
+  x.beginPath();x.arc(sx+w*.19,sy+w*.12,er,0,Math.PI*2);x.arc(sx+w*.81,sy+w*.12,er,0,Math.PI*2);x.fill();
+  const nx=sx+w*.05,ny=sy+w*.25,nw=w*.9,nh=w*.48;x.strokeRect(nx,ny,nw,nh);
+  x.fillRect(nx+nw*.11,ny+nh*.18,nw*.31,nh*.64);x.fillRect(nx+nw*.58,ny+nh*.18,nw*.31,nh*.64);
+  const mx=sx+w*.36,my=sy+w*.79,mw=w*.18,mh=w*.1;
+  x.beginPath();x.moveTo(mx,my);x.lineTo(mx,my+mh);x.lineTo(mx+mw,my+mh);x.lineTo(mx+mw,my);x.stroke();
+}
+function draw(){
+  x.clearRect(0,0,c.width,c.height);
+  for(let r=0;r<R;r++)for(let col=0;col<C;col++){x.fillStyle=M[r][col]===1?'#222':'#fff';x.fillRect(Math.floor(col*S),Math.floor(r*S),Math.ceil(S),Math.ceil(S));}
+  x.fillStyle='#22c55e';x.fillRect(Math.floor(G.c*S),Math.floor(G.r*S),Math.ceil(S),Math.ceil(S));
+  if(showHint){
+    const path=findPath();
+    if(path.length>1){
+      x.save();x.strokeStyle='#ef4444';x.lineWidth=Math.max(2,S*.22);x.lineCap='round';x.lineJoin='round';x.setLineDash([S*.3,S*.25]);x.beginPath();
+      path.forEach((pt,i)=>{const px=pt.c*S+S/2,py=pt.r*S+S/2;if(i===0)x.moveTo(px,py);else x.lineTo(px,py);});
+      x.stroke();x.restore();
+    }
+  }
+  drawPig(P.c*S,P.r*S,S);
+  if(md.value==='dark'){
+    const px=P.c*S+S/2,py=P.r*S+S/2,g=x.createRadialGradient(px,py,S*.8,px,py,S*3.5);
+    g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.97)');x.fillStyle=g;x.fillRect(0,0,c.width,c.height);
+  }
+}
+function move(dir){
+  initAudio();let nr=P.r,nc=P.c;
+  if(dir==='U')nr--;else if(dir==='D')nr++;else if(dir==='L')nc--;else if(dir==='R')nc++;
+  if(M[nr]&&M[nr][nc]===0){
+    startClock();P.r=nr;P.c=nc;steps++;stTxt.textContent=steps;tone(520,.06,'sine',.04);draw();
+    if(P.r===G.r&&P.c===G.c){
+      stopJoy();stopClock();
+      const elapsed=((performance.now()-startT)/1000).toFixed(1);tmTxt.textContent=elapsed;
+      [523.25,659.25,783.99,1046.5].forEach((f,i)=>setTimeout(()=>tone(f,.25,'square',.07),i*110));
+      setTimeout(()=>{
+        alert(`네모돼지가 탈출했습니다.!\n소요 시간: ${elapsed}초 | 이동 횟수: ${steps}회\n다음 단계(크기 ${Math.min(100,parseInt(sz.value,10)+1)})로 넘어갑니다!`);
+        sz.value=Math.min(100,parseInt(sz.value,10)+1);init();
+      },120);
+    }
+  }
+}
+document.querySelectorAll('.dbtn').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();move(b.dataset.dir);}));
+function handleJoy(cx,cy){
+  const rect=joyBase.getBoundingClientRect(),ox=rect.left+rect.width/2,oy=rect.top+rect.height/2;
+  let dx=cx-ox,dy=cy-oy;const maxR=rect.width*.32,dist=Math.hypot(dx,dy);
+  if(dist>maxR){dx=dx/dist*maxR;dy=dy/dist*maxR;}
+  joyStick.style.transform=`translate(${dx}px,${dy}px)`;
+  if(dist<12){joyDir=null;return;}
+  const nd=Math.abs(dx)>Math.abs(dy)?(dx>0?'R':'L'):(dy>0?'D':'U');
+  if(nd!==joyDir){joyDir=nd;move(joyDir);}
+}
+function stopJoy(){drag=false;joyDir=null;joyStick.style.transform='translate(0,0)';if(joyTimer){clearInterval(joyTimer);joyTimer=null;}}
+joyBase.addEventListener('pointerdown',e=>{e.preventDefault();drag=true;joyBase.setPointerCapture(e.pointerId);handleJoy(e.clientX,e.clientY);if(!joyTimer)joyTimer=setInterval(()=>{if(joyDir)move(joyDir);},130);});
+joyBase.addEventListener('pointermove',e=>{if(drag)handleJoy(e.clientX,e.clientY);});
+joyBase.addEventListener('pointerup',stopJoy);joyBase.addEventListener('pointercancel',stopJoy);
+sz.addEventListener('keydown',e=>{if(e.key==='Enter'){init();sz.blur();}});
+window.addEventListener('resize',resize);window.addEventListener('load',resize);
+window.addEventListener('keydown',e=>{
+  if(document.activeElement===sz)return;const k=e.key.toLowerCase();
+  if(e.key==='ArrowUp'||k==='w'||e.key==='ㅈ'||e.code==='KeyW'){e.preventDefault();move('U');}
+  else if(e.key==='ArrowDown'||k==='s'||e.key==='ㄴ'||e.code==='KeyS'){e.preventDefault();move('D');}
+  else if(e.key==='ArrowLeft'||k==='a'||e.key==='ㅁ'||e.code==='KeyA'){e.preventDefault();move('L');}
+  else if(e.key==='ArrowRight'||k==='d'||e.key==='ㅇ'||e.code==='KeyD'){e.preventDefault();move('R');}
+  else if(k==='h'||e.key==='ㅗ'||e.code==='KeyH'){e.preventDefault();toggleHint();}
+});
+function init(){
+  stopJoy();stopClock();steps=0;stTxt.textContent='0';tmTxt.textContent='0.0';
+  showHint=false;hintBtn.textContent='정답 보기 (H)';hintBtn.classList.remove('on');
+  let v=parseInt(sz.value,10);if(isNaN(v)||v<5)v=5;if(v>100)v=100;sz.value=v;
+  R=v*2+1;C=v*2+1;P={r:1,c:1};G={r:R-2,c:C-2};gen();resize();
+}
+init();
+</script>
+</body>
+</html>

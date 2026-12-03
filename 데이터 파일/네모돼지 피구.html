@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>네모돼지 피구</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none}
+body{margin:0;background:#1e293b;font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;color:#fff;overflow:hidden;padding:6px}
+.top{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;background:#0f172a;border:2px solid #f59e0b;border-radius:14px;padding:6px 14px;margin-bottom:6px;font-size:14px;font-weight:800}
+.top b{color:#facc15}
+.mbtn{padding:6px 12px;font-size:12.5px;font-weight:800;border:none;border-radius:8px;background:#3b82f6;color:#fff;cursor:pointer}
+.wrap{position:relative;border:4px solid #f59e0b;border-radius:14px;overflow:hidden;box-shadow:0 8px 22px rgba(0,0,0,.5)}
+canvas{display:block;background:#fed7aa;max-width:96vw;max-height:54vh}
+.banner{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:rgba(220,38,38,.92);color:#fff;padding:6px 16px;border-radius:20px;font-size:13.5px;font-weight:900;display:none;white-space:nowrap;border:2px solid #fef08a}
+.ov{position:absolute;inset:0;background:rgba(15,23,42,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:16px}
+.ov h2{margin:0;font-size:26px;font-weight:900;color:#facc15}
+.ov p{margin:0;font-size:13.5px;color:#e2e8f0;line-height:1.5;font-weight:700}
+.sbtn{padding:12px 22px;font-size:15px;font-weight:900;border:none;border-radius:12px;background:#ef4444;color:#fff;cursor:pointer}
+.pads{display:flex;justify-content:space-between;align-items:center;width:96%;max-width:760px;margin-top:8px;gap:10px}
+.p-zone{display:flex;align-items:center;gap:8px;background:rgba(15,23,42,.65);padding:8px 10px;border-radius:14px;border:2px solid #475569}
+.p-zone.p2{border-color:#ef4444}
+.p-zone.p1{border-color:#3b82f6}
+.dpad{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(2,44px);gap:4px}
+.pbtn{border:2px solid #94a3b8;border-radius:10px;background:#334155;color:#fff;font-size:16px;font-weight:900}
+.pbtn:active{background:#64748b}
+.act{padding:18px 14px;font-size:13.5px;font-weight:900;border:3px solid #facc15;border-radius:12px;background:#2563eb;color:#fff;line-height:1.25}
+.act.r{background:#ef4444}
+.act:active{transform:scale(.95)}
+</style>
+</head>
+<body>
+<div class="top">
+  <span>1P(파랑): <b id="hp1">♥♥♥</b></span>
+  <span>|</span>
+  <span>2P(빨강): <b id="hp2">♥♥♥</b></span>
+  <button class="mbtn" id="modeBtn" onclick="toggleMode()">모드: 1인용(vs AI)</button>
+  <button class="mbtn" style="background:#8b5cf6" id="bgmBtn" onclick="toggleBgm()">BGM: ON</button>
+</div>
+
+<div class="wrap">
+  <canvas id="c" width="680" height="380"></canvas>
+  <div class="banner" id="banner">라인 오버! 상대에게 공이 넘어갑니다!</div>
+  <div class="ov" id="ov">
+    <h2 id="ovTitle">네모돼지 피구!</h2>
+    <p id="ovDesc">중앙선을 넘으면 라인 오버로 공격권을 뺏깁니다!<br>벽에 닿아 굴러가는 공을 먼저 줍고, 버튼을 꾹 눌러 불꽃슛을 날리세요!</p>
+    <div style="display:flex;gap:12px">
+      <button class="sbtn" style="background:#2563eb" onclick="startGame(false)">1인용 (vs AI)</button>
+      <button class="sbtn" onclick="startGame(true)">2인용 (태블릿 대전)</button>
+    </div>
+  </div>
+</div>
+
+<div class="pads">
+  <div class="p-zone p1">
+    <div class="dpad">
+      <div></div><button class="pbtn" onpointerdown="k('KeyW',1)" onpointerup="k('KeyW',0)" onpointercancel="k('KeyW',0)">▲</button><div></div>
+      <button class="pbtn" onpointerdown="k('KeyA',1)" onpointerup="k('KeyA',0)" onpointercancel="k('KeyA',0)">◀</button>
+      <button class="pbtn" onpointerdown="k('KeyS',1)" onpointerup="k('KeyS',0)" onpointercancel="k('KeyS',0)">▼</button>
+      <button class="pbtn" onpointerdown="k('KeyD',1)" onpointerup="k('KeyD',0)" onpointercancel="k('KeyD',0)">▶</button>
+    </div>
+    <button class="act" onpointerdown="pressAct(1)" onpointerup="releaseAct(1)" onpointercancel="releaseAct(1)">1P<br>던지기/캐치</button>
+  </div>
+
+  <div class="p-zone p2" id="p2Pad" style="display:none">
+    <button class="act r" onpointerdown="pressAct(2)" onpointerup="releaseAct(2)" onpointercancel="releaseAct(2)">2P<br>던지기/캐치</button>
+    <div class="dpad">
+      <div></div><button class="pbtn" onpointerdown="k('ArrowUp',1)" onpointerup="k('ArrowUp',0)" onpointercancel="k('ArrowUp',0)">▲</button><div></div>
+      <button class="pbtn" onpointerdown="k('ArrowLeft',1)" onpointerup="k('ArrowLeft',0)" onpointercancel="k('ArrowLeft',0)">◀</button>
+      <button class="pbtn" onpointerdown="k('ArrowDown',1)" onpointerup="k('ArrowDown',0)" onpointercancel="k('ArrowDown',0)">▼</button>
+      <button class="pbtn" onpointerdown="k('ArrowRight',1)" onpointerup="k('ArrowRight',0)" onpointercancel="k('ArrowRight',0)">▶</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let twoP=false,run=false,ac=null,bgmOn=true,tm=null,ni=0,bannerTm=null;
+const notes=[523.25,659.25,783.99,1046.5,783.99,659.25,587.33,783.99];
+const keys={};
+
+const p1={x:140,y:190,hp:3,col:'#dbeafe',charge:0,catchT:0,stun:0};
+const p2={x:540,y:190,hp:3,col:'#fee2e2',charge:0,catchT:0,stun:0};
+const ball={x:340,y:190,vx:0,vy:0,owner:1,fire:false,live:false,lastThrow:0};
+
+function showBanner(txt){
+  const b=document.getElementById('banner');
+  b.textContent=txt;b.style.display='block';
+  clearTimeout(bannerTm);
+  bannerTm=setTimeout(()=>{b.style.display='none';},1400);
+}
+
+function initAudio(){
+  if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();
+  if(ac.state==='suspended')ac.resume();
+  if(bgmOn&&!tm)tm=setInterval(()=>{if(bgmOn&&run){tone(notes[ni%notes.length],.14,'square',.025);ni++;}},220);
+}
+function tone(f,d,t,v){if(!ac||!bgmOn)return;const o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.setValueAtTime(f,ac.currentTime);g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d);}
+function toggleBgm(){bgmOn=!bgmOn;document.getElementById('bgmBtn').textContent=bgmOn?'BGM: ON':'BGM: OFF';if(bgmOn)initAudio();}
+function syncModeUi(){
+  document.getElementById('modeBtn').textContent=twoP?'모드: 2인용(대전)':'모드: 1인용(vs AI)';
+  document.getElementById('p2Pad').style.display=twoP?'flex':'none';
+}
+function toggleMode(){twoP=!twoP;syncModeUi();}
+
+function drawPig(p,crown){
+  const w=42,r=w/2,sx=p.x-r,sy=p.y-r;
+  ctx.fillStyle=p.stun>0?'#94a3b8':p.col;ctx.fillRect(sx,sy,w,w);
+  ctx.strokeStyle=p.catchT>0?'#10b981':'#000';ctx.lineWidth=p.catchT>0?4:2.5;ctx.strokeRect(sx,sy,w,w);
+  ctx.fillStyle='#000';
+  ctx.beginPath();ctx.arc(sx+w*.22,sy+w*.16,2,0,Math.PI*2);ctx.arc(sx+w*.82,sy+w*.16,2,0,Math.PI*2);ctx.fill();
+  ctx.strokeRect(sx+w*.08,sy+w*.28,w*.86,w*.44);
+  ctx.fillRect(sx+w*.18,sy+w*.36,w*.24,w*.28);ctx.fillRect(sx+w*.58,sy+w*.36,w*.24,w*.28);
+  if(crown){
+    ctx.fillStyle='#facc15';ctx.beginPath();
+    ctx.moveTo(sx+6,sy);ctx.lineTo(sx+6,sy-12);ctx.lineTo(sx+15,sy-6);ctx.lineTo(sx+21,sy-14);
+    ctx.lineTo(sx+27,sy-6);ctx.lineTo(sx+36,sy-12);ctx.lineTo(sx+36,sy);ctx.closePath();ctx.fill();ctx.stroke();
+  }
+  if(p.charge>0){
+    ctx.fillStyle='#ef4444';ctx.fillRect(sx,sy-10,w*Math.min(1,p.charge/45),5);
+  }
+}
+function updateHp(){
+  document.getElementById('hp1').textContent='♥'.repeat(Math.max(0,p1.hp))||'OUT';
+  document.getElementById('hp2').textContent='♥'.repeat(Math.max(0,p2.hp))||'OUT';
+}
+
+function startGame(is2p){
+  twoP=is2p;syncModeUi();
+  p1.x=140;p1.y=190;p1.hp=3;p1.charge=0;p1.catchT=0;p1.stun=0;
+  p2.x=540;p2.y=190;p2.hp=3;p2.charge=0;p2.catchT=0;p2.stun=0;
+  ball.owner=1;ball.vx=0;ball.vy=0;ball.fire=false;ball.live=false;ball.lastThrow=0;
+  updateHp();
+  document.getElementById('ov').style.display='none';
+  run=true;initAudio();tone(660,.12,'triangle',.08);
+}
+
+function pressAct(who){
+  if(!run)return;
+  if(ball.owner===who){
+    if(who===1)p1.charge=1; else p2.charge=1;
+  }else if(ball.owner===0&&ball.live){
+    if(who===1&&p1.catchT<=0){p1.catchT=18;tone(880,.06,'sine',.06);}
+    if(who===2&&p2.catchT<=0){p2.catchT=18;tone(880,.06,'sine',.06);}
+  }
+}
+
+function releaseAct(who){
+  if(!run||ball.owner!==who)return;
+  const p=who===1?p1:p2,target=who===1?p2:p1;
+  const isFire=p.charge>=26;
+  const spd=isFire?11.5:7.6;
+  const ang=Math.atan2(target.y-p.y,target.x-p.x);
+  ball.owner=0;ball.lastThrow=who;ball.fire=isFire;ball.live=true;
+  ball.vx=Math.cos(ang)*spd;ball.vy=Math.sin(ang)*spd;
+  p.charge=0;
+  tone(isFire?980:520,.15,'sawtooth',.08);
+}
+
+function triggerLineOver(who){
+  const p=who===1?p1:p2;
+  p.charge=0;p.stun=18;
+  p.x=who===1?270:410;
+  ball.owner=who===1?2:1;
+  ball.vx=0;ball.vy=0;ball.fire=false;ball.live=false;
+  tone(260,.2,'sawtooth',.09);
+  showBanner(who===1?'1P 라인 오버! 2P에게 공격권 이동!':'2P 라인 오버! 1P에게 공격권 이동!');
+}
+
+function moveSmooth(p,tx,ty,spd){
+  const dx=tx-p.x,dy=ty-p.y,dist=Math.hypot(dx,dy);
+  if(dist>8){
+    const step=Math.min(spd,dist*0.25);
+    p.x+=(dx/dist)*step;
+    p.y+=(dy/dist)*step;
+  }
+}
+
+function k(code,v){keys[code]=!!v;}
+window.addEventListener('keydown',e=>{
+  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
+  if(!keys[e.code]){
+    if(e.code==='Space')pressAct(1);
+    if(e.code==='Enter'&&twoP)pressAct(2);
+  }
+  keys[e.code]=true;
+});
+window.addEventListener('keyup',e=>{
+  keys[e.code]=false;
+  if(e.code==='Space')releaseAct(1);
+  if(e.code==='Enter'&&twoP)releaseAct(2);
+});
+
+function loop(){
+  ctx.fillStyle='#fed7aa';ctx.fillRect(0,0,680,380);
+  ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.strokeRect(20,20,640,340);
+  ctx.strokeStyle='#dc2626';ctx.setLineDash([8,6]);
+  ctx.beginPath();ctx.moveTo(340,20);ctx.lineTo(340,360);ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(340,190,48,0,Math.PI*2);ctx.stroke();
+
+  if(run){
+    const sp=4.3;
+    if(p1.stun>0)p1.stun--; else{
+      if(keys['KeyW'])p1.y-=sp;if(keys['KeyS'])p1.y+=sp;
+      if(keys['KeyA'])p1.x-=sp;if(keys['KeyD'])p1.x+=sp;
+    }
+    p1.x=Math.max(44,Math.min(636,p1.x));p1.y=Math.max(44,Math.min(336,p1.y));
+    if(p1.charge>0)p1.charge++;
+    if(p1.catchT>0)p1.catchT--;
+    if(p1.x>340)triggerLineOver(1);
+
+    if(twoP){
+      if(p2.stun>0)p2.stun--; else{
+        if(keys['ArrowUp'])p2.y-=sp;if(keys['ArrowDown'])p2.y+=sp;
+        if(keys['ArrowLeft'])p2.x-=sp;if(keys['ArrowRight'])p2.x+=sp;
+      }
+      p2.x=Math.max(44,Math.min(636,p2.x));p2.y=Math.max(44,Math.min(336,p2.y));
+      if(p2.charge>0)p2.charge++;
+      if(p2.catchT>0)p2.catchT--;
+      if(p2.x<340)triggerLineOver(2);
+    }else{
+      if(p2.stun>0)p2.stun--; else{
+        if(ball.owner===2){
+          moveSmooth(p2,440,p1.y,3.2);
+          p2.charge++;
+          if(p2.charge>24)releaseAct(2);
+        }else if(ball.owner===0&&!ball.live&&ball.x>=340){
+          moveSmooth(p2,ball.x,ball.y,3.6);
+        }else{
+          const ty=ball.owner===0&&ball.live?(ball.y<190?295:85):190;
+          moveSmooth(p2,540,ty,3.2);
+          if(ball.owner===0&&ball.live&&ball.lastThrow===1&&Math.hypot(ball.x-p2.x,ball.y-p2.y)<68&&Math.random()<.07)p2.catchT=16;
+        }
+      }
+      if(p2.catchT>0)p2.catchT--;
+      p2.x=Math.max(364,Math.min(636,p2.x));p2.y=Math.max(44,Math.min(336,p2.y));
+    }
+
+    if(ball.owner===1){ball.x=p1.x+24;ball.y=p1.y;}
+    else if(ball.owner===2){ball.x=p2.x-24;ball.y=p2.y;}
+    else{
+      ball.x+=ball.vx;ball.y+=ball.vy;
+
+      if(ball.y<32){ball.y=32;ball.vy=Math.abs(ball.vy)*0.55;ball.vx*=0.75;ball.live=false;ball.fire=false;}
+      if(ball.y>348){ball.y=348;ball.vy=-Math.abs(ball.vy)*0.55;ball.vx*=0.75;ball.live=false;ball.fire=false;}
+      if(ball.x<32){ball.x=32;ball.vx=Math.abs(ball.vx)*0.45;ball.vy*=0.75;ball.live=false;ball.fire=false;}
+      if(ball.x>648){ball.x=648;ball.vx=-Math.abs(ball.vx)*0.45;ball.vy*=0.75;ball.live=false;ball.fire=false;}
+
+      if(!ball.live){
+        ball.vx*=0.955;ball.vy*=0.955;
+        if(Math.hypot(ball.vx,ball.vy)<0.12){ball.vx=0;ball.vy=0;}
+        [1,2].forEach(w=>{
+          const p=w===1?p1:p2;
+          if(ball.owner===0&&Math.hypot(ball.x-p.x,ball.y-p.y)<30){
+            ball.owner=w;ball.vx=0;ball.vy=0;tone(740,.08,'sine',.06);
+          }
+        });
+      }else{
+        [1,2].forEach(w=>{
+          const p=w===1?p1:p2;
+          if(ball.owner===0&&ball.lastThrow!==w&&Math.hypot(ball.x-p.x,ball.y-p.y)<28){
+            if(p.catchT>0){
+              ball.owner=w;ball.vx=0;ball.vy=0;ball.fire=false;ball.live=false;p.catchT=0;
+              tone(1046,.14,'triangle',.09);
+            }else{
+              p.hp--;p.stun=25;ball.live=false;ball.fire=false;
+              ball.vx=(w===1?-3.5:3.5);ball.vy=(Math.random()-.5)*4;
+              updateHp();tone(180,.25,'sawtooth',.1);
+              if(p.hp<=0){
+                run=false;
+                document.getElementById('ovTitle').textContent=w===1?'2P(빨강) 승리!':'1P(파랑) 승리!';
+                document.getElementById('ovDesc').textContent='네모돼지 피구 경기가 종료되었습니다!';
+                document.getElementById('ov').style.display='flex';
+              }
+            }
+          }
+        });
+      }
+    }
+  }
+
+  drawPig(p1,false);
+  drawPig(p2,true);
+
+  ctx.fillStyle=ball.fire?'#ef4444':(ball.live?'#f97316':'#fb923c');
+  ctx.beginPath();ctx.arc(ball.x,ball.y,ball.fire?14:11,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#000';ctx.lineWidth=2;ctx.stroke();
+
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>

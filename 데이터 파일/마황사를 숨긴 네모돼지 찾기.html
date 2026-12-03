@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>마황사를 숨긴 네모돼지 찾기</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none}
+input,select{user-select:auto;-webkit-user-select:auto}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;margin:0;padding:10px;background:#f3e8ff;font-family:sans-serif;overflow:hidden;touch-action:none}
+.top-left{position:fixed;top:12px;left:12px;z-index:50;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.c-toggle{padding:8px 14px;font-size:13px;font-weight:700;border:none;border-radius:8px;background:#7e22ce;color:#fff;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.c-panel{display:none;flex-direction:column;gap:8px;background:rgba(255,255,255,.97);border:2px solid #9333ea;border-radius:12px;padding:12px;box-shadow:0 6px 18px rgba(0,0,0,.18);font-size:13px;font-weight:700;color:#581c87;min-width:205px}
+.c-panel.open{display:flex}
+.c-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.c-row input[type="number"],.c-row select{padding:4px 6px;font-size:13px;font-weight:700;border:1.5px solid #9333ea;border-radius:6px;color:#581c87;background:#faf5ff}
+.c-row input[type="number"]{width:58px;text-align:center}
+.c-row input[type="checkbox"]{width:18px;height:18px;cursor:pointer}
+.hud{display:flex;gap:16px;align-items:center;font-size:15px;font-weight:700;color:#581c87;margin-bottom:8px;background:rgba(255,255,255,.92);padding:7px 18px;border-radius:20px;box-shadow:0 3px 8px rgba(0,0,0,.1)}
+.msg{font-size:17px;font-weight:700;color:#6b21a8;margin-bottom:8px;height:26px;text-align:center}
+.wrap{flex:1;display:flex;align-items:center;justify-content:center;width:100%;min-height:0}
+canvas{border:4px solid #7e22ce;border-radius:16px;background:#faf5ff;box-shadow:0 8px 20px rgba(0,0,0,.15);display:block;cursor:pointer}
+.ctrl{margin-top:10px;display:flex;gap:10px;align-items:center;justify-content:center}
+.btn{padding:10px 18px;font-size:14px;font-weight:700;border:none;border-radius:8px;background:#9333ea;color:#fff;cursor:pointer;box-shadow:0 3px 6px rgba(0,0,0,.12)}
+.btn:active{transform:translateY(2px)}
+#bgmBtn{background:#10b981}
+#bgmBtn.off{background:#64748b}
+</style>
+</head>
+<body>
+<div class="top-left">
+  <button class="c-toggle" id="cToggle" onclick="toggleCustomPanel()">⚙️ 커스텀 모드: OFF</button>
+  <div class="c-panel" id="cPanel">
+    <div class="c-row"><label for="cOn">커스텀 활성화</label><input type="checkbox" id="cOn" onchange="applyCustom(false)"></div>
+    <div class="c-row"><label for="cCnt">돼지 수 (2~10)</label><input type="number" id="cCnt" value="3" min="2" max="10" onchange="applyCustom(true)"></div>
+    <div class="c-row"><label for="cSpd">속도 (1~5)</label><input type="number" id="cSpd" value="2" min="1" max="5" onchange="applyCustom(true)"></div>
+    <div class="c-row"><label for="cVer">돼지 버전</label>
+      <select id="cVer" onchange="applyCustom(true)">
+        <option value="sqr">네모돼지</option>
+        <option value="tri">세모돼지</option>
+        <option value="cir">동그라미돼지</option>
+      </select>
+    </div>
+    <button class="btn" style="padding:7px;font-size:12px" onclick="applyCustom(true)">설정 적용 & 시작</button>
+  </div>
+</div>
+<div class="hud">
+  <span id="rdWrap">라운드: <b id="rdTxt">1</b></span>
+  <span>점수: <b id="scTxt">0</b></span>
+  <span>최고: <b id="hiTxt">0</b></span>
+</div>
+<div class="msg" id="msgTxt">마황사를 숨긴 돼지를 기억하세요!</div>
+<div class="wrap"><canvas id="c" width="760" height="360"></canvas></div>
+<div class="ctrl" id="bar">
+  <button class="btn" id="bgmBtn" onclick="toggleBgm()">BGM: ON</button>
+  <button class="btn" onclick="resetGame()">다시 시작</button>
+</div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),bar=document.getElementById('bar'),rdTxt=document.getElementById('rdTxt'),rdWrap=document.getElementById('rdWrap'),scTxt=document.getElementById('scTxt'),hiTxt=document.getElementById('hiTxt'),msgTxt=document.getElementById('msgTxt'),bgmBtn=document.getElementById('bgmBtn'),cPanel=document.getElementById('cPanel'),cToggle=document.getElementById('cToggle'),cOn=document.getElementById('cOn'),cCnt=document.getElementById('cCnt'),cSpd=document.getElementById('cSpd'),cVer=document.getElementById('cVer');
+let W=760,H=360,round=1,score=0,hiScore=0,state='show',frame=0,pigs=[],swaps=[],curSwap=null,pickIdx=-1,lift=0,showTm=null,nextTm=null;
+let ac=null,bgmOn=true,tm=null,ni=0;
+const notes=[440,523.25,659.25,523.25,493.88,587.33,739.99,587.33,392,493.88,587.33,493.88,440,523.25,659.25,880];
+const appleGrid=['0000011000','0000122000','0033313300','0344334430','3454444443','3454444443','3444444443','3444444443','0344444430','0033333300'];
+
+function toggleCustomPanel(){cPanel.classList.toggle('open');}
+function applyCustom(forceOn){
+  if(forceOn)cOn.checked=true;
+  let cnt=parseInt(cCnt.value,10);if(isNaN(cnt)||cnt<2)cnt=2;if(cnt>10)cnt=10;cCnt.value=cnt;
+  let spd=parseInt(cSpd.value,10);if(isNaN(spd)||spd<1)spd=1;if(spd>5)spd=5;cSpd.value=spd;
+  const verName=cVer.value==='tri'?'세모':(cVer.value==='cir'?'동그라미':'네모');
+  cToggle.textContent=cOn.checked?`⚙️ 커스텀: ${verName}/${cnt}마리/속도${spd}`:'⚙️ 커스텀 모드: OFF';
+  rdWrap.style.display=cOn.checked?'none':'inline';
+  resetGame();
+}
+function getCnt(){return cOn.checked?parseInt(cCnt.value,10):3;}
+function getVer(){return cOn.checked?cVer.value:'sqr';}
+function getSpd(){return cOn.checked?(0.025+parseInt(cSpd.value,10)*0.028):Math.min(.14,.045+round*.008);}
+function getPigW(){const n=getCnt();return Math.min(115,Math.max(42,(W*.84)/n));}
+function slotX(s){const n=getCnt(),step=(W*.86)/n;return W*.07+step*(s+.5);}
+
+function initAudio(){
+  if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();
+  if(ac.state==='suspended')ac.resume();
+  if(bgmOn&&!tm)tm=setInterval(()=>{if(bgmOn){tone(notes[ni%notes.length],.2,'triangle',.04);ni++;}},240);
+}
+function tone(f,d,t,v){
+  if(!ac||!bgmOn)return;
+  const o=ac.createOscillator(),g=ac.createGain();
+  o.type=t;o.frequency.setValueAtTime(f,ac.currentTime);
+  g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);
+  o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d);
+}
+function toggleBgm(){bgmOn=!bgmOn;bgmBtn.textContent=bgmOn?'BGM: ON':'BGM: OFF';bgmBtn.classList.toggle('off',!bgmOn);if(bgmOn)initAudio();else{clearInterval(tm);tm=null;}}
+function resize(){
+  const bw=Math.min(880,window.innerWidth-20),bh=Math.min(400,window.innerHeight-(bar.offsetHeight||50)-115);
+  W=Math.max(320,bw);H=Math.max(240,bh);c.width=W;c.height=H;
+  if(pigs.length)pigs.forEach(p=>{if(!curSwap)p.x=slotX(p.slot);p.y=H*.6;});
+}
+function drawTri(cx,ty,by,hw){x.beginPath();x.moveTo(cx,ty);x.lineTo(cx+hw,by);x.lineTo(cx-hw,by);x.closePath();}
+function drawApple(ox,oy,sz){
+  const p=sz/10,pulse=Math.sin(frame*.18)*4;
+  x.save();x.fillStyle='rgba(217,70,239,0.38)';
+  x.beginPath();x.arc(ox+sz/2,oy+sz/2,sz*.68+pulse,0,Math.PI*2);x.fill();x.restore();
+  const pal={'1':'#78350f','2':'#4ade80','3':'#92400e','4':'#facc15','5':'#fef9c3'};
+  for(let r=0;r<10;r++)for(let col=0;col<10;col++){
+    const ch=appleGrid[r][col];
+    if(ch!=='0'){x.fillStyle=pal[ch];x.fillRect(Math.floor(ox+col*p),Math.floor(oy+r*p),Math.ceil(p),Math.ceil(p));}
+  }
+  x.fillStyle=`rgba(216,180,254,${0.35+Math.sin(frame*.25)*0.25})`;
+  x.fillRect(ox+p*2,oy+p*3,p*6,p*6);
+}
+function drawPig(cx,cy,w,num){
+  const r=w/2,sx=cx-r,sy=cy-r,ver=getVer();
+  x.fillStyle='rgba(0,0,0,.1)';x.beginPath();x.ellipse(cx,cy+r*1.08,r*.9,r*.2,0,0,Math.PI*2);x.fill();
+  x.lineWidth=Math.max(1.6,w*.045);x.strokeStyle='#000';
+  if(ver==='cir'){
+    x.fillStyle='#fff';x.beginPath();x.arc(cx,cy,r,0,Math.PI*2);x.fill();x.stroke();x.fillStyle='#000';
+    const er=Math.max(1.2,w*.022);x.beginPath();x.arc(cx-r*.26,cy-r*.58,er,0,Math.PI*2);x.arc(cx+r*.26,cy-r*.58,er,0,Math.PI*2);x.fill();
+    x.beginPath();x.ellipse(cx,cy+r*.02,r*.66,r*.44,0,0,Math.PI*2);x.stroke();
+    x.beginPath();x.ellipse(cx-r*.26,cy+r*.02,r*.22,r*.27,0,0,Math.PI*2);x.fill();
+    x.beginPath();x.ellipse(cx+r*.26,cy+r*.02,r*.22,r*.27,0,0,Math.PI*2);x.fill();
+    x.fillStyle='#fff';x.font=`bold ${Math.max(8,Math.floor(r*.38))}px sans-serif`;x.textAlign='center';x.textBaseline='middle';
+    x.fillText(num,cx-r*.26,cy+r*.03);
+    const mw=w*.22,mh=w*.09,mx=cx-mw/2,my=cy+r*.6;x.beginPath();x.moveTo(mx,my);x.lineTo(mx,my+mh);x.lineTo(mx+mw,my+mh);x.lineTo(mx+mw,my);x.stroke();
+  }else if(ver==='tri'){
+    x.fillStyle='#fff';drawTri(cx,sy,sy+w,r);x.fill();x.stroke();x.fillStyle='#000';
+    const er=Math.max(1.2,w*.022);x.beginPath();x.arc(cx-r*.14,sy+w*.25,er,0,Math.PI*2);x.arc(cx+r*.14,sy+w*.25,er,0,Math.PI*2);x.fill();
+    drawTri(cx,sy+w*.34,sy+w*.76,r*.52);x.stroke();
+    drawTri(cx-r*.17,sy+w*.52,sy+w*.7,r*.14);x.fill();drawTri(cx+r*.17,sy+w*.52,sy+w*.7,r*.14);x.fill();
+    x.fillStyle='#fff';x.font=`bold ${Math.max(7,Math.floor(r*.24))}px sans-serif`;x.textAlign='center';x.textBaseline='middle';
+    x.fillText(num,cx-r*.17,sy+w*.63);
+    const mw=w*.15,mh=w*.08,mx=cx-mw/2,my=sy+w*.83;x.beginPath();x.moveTo(mx,my);x.lineTo(mx,my+mh);x.lineTo(mx+mw,my+mh);x.lineTo(mx+mw,my);x.stroke();
+  }else{
+    x.fillStyle='#fff';x.fillRect(sx,sy,w,w);x.strokeRect(sx,sy,w,w);x.fillStyle='#000';
+    const er=Math.max(1.4,w*.022);x.beginPath();x.arc(sx+w*.22,sy+w*.14,er,0,Math.PI*2);x.arc(sx+w*.82,sy+w*.14,er,0,Math.PI*2);x.fill();
+    const nx=sx+w*.08,ny=sy+w*.26,nw=w*.88,nh=w*.46;x.strokeRect(nx,ny,nw,nh);
+    const lw=nw*.3,lh=nh*.64,lx=nx+nw*.12,ly=ny+nh*.18;
+    x.fillRect(lx,ly,lw,lh);x.fillRect(nx+nw*.58,ly,lw,lh);
+    x.fillStyle='#fff';x.font=`bold ${Math.max(8,Math.floor(lh*(num>=10?.6:.75)))}px sans-serif`;x.textAlign='center';x.textBaseline='middle';
+    x.fillText(num,lx+lw/2,ly+lh/2+1);
+    const mx=sx+w*.38,my=sy+w*.78,mw=w*.18,mh=w*.1;x.beginPath();x.moveTo(mx,my);x.lineTo(mx,my+mh);x.lineTo(mx+mw,my+mh);x.lineTo(mx+mw,my);x.stroke();
+  }
+}
+function startRound(){
+  if(showTm)clearTimeout(showTm);
+  if(nextTm)clearTimeout(nextTm);
+  const n=getCnt(),win=Math.floor(Math.random()*n);
+  pigs=[];
+  for(let i=0;i<n;i++){
+    pigs.push({id:i,slot:i,x:slotX(i),y:H*.6,has:i===win});
+  }
+  state='show';lift=52;pickIdx=-1;curSwap=null;swaps=[];
+  rdTxt.textContent=round;msgTxt.textContent='마황사를 숨긴 돼지를 기억하세요!';
+  showTm=setTimeout(()=>{if(state==='show')state='hide';},1100);
+}
+function buildSwaps(){
+  const n=getCnt(),cnt=cOn.checked?(4+parseInt(cSpd.value,10)*2+n):(4+Math.min(10,round*2));
+  let lastA=-1,lastB=-1;
+  for(let i=0;i<cnt;i++){
+    let a=Math.floor(Math.random()*n),b=Math.floor(Math.random()*n);
+    while(b===a||(n>2&&((a===lastA&&b===lastB)||(a===lastB&&b===lastA))))b=Math.floor(Math.random()*n);
+    lastA=a;lastB=b;swaps.push({a,b,dir:Math.random()<.5?1:-1});
+  }
+}
+function resetGame(){round=1;score=0;scTxt.textContent='0';startRound();}
+function update(){
+  frame++;
+  if(state==='hide'){
+    lift=Math.max(0,lift-3.5);
+    if(lift===0){buildSwaps();state='shuffle';msgTxt.textContent='섞는 중... 눈을 떼지 마세요!';}
+  }else if(state==='shuffle'){
+    if(!curSwap){
+      if(swaps.length===0){state='pick';msgTxt.textContent=`마황사를 숨긴 돼지를 선택하세요! (1 ~ ${getCnt()})`;return;}
+      const nxt=swaps.shift();
+      const pA=pigs.find(p=>p.slot===nxt.a),pB=pigs.find(p=>p.slot===nxt.b);
+      curSwap={pA,pB,sA:nxt.a,sB:nxt.b,t:0,dir:nxt.dir};
+      tone(320+Math.random()*160,.07,'sine',.05);
+    }
+    curSwap.t=Math.min(1,curSwap.t+getSpd());
+    const e=.5-.5*Math.cos(curSwap.t*Math.PI);
+    const x1=slotX(curSwap.sA),x2=slotX(curSwap.sB),arc=H*.14*curSwap.dir;
+    curSwap.pA.x=x1+(x2-x1)*e;curSwap.pA.y=H*.6-Math.sin(curSwap.t*Math.PI)*arc;
+    curSwap.pB.x=x2+(x1-x2)*e;curSwap.pB.y=H*.6+Math.sin(curSwap.t*Math.PI)*arc;
+    if(curSwap.t>=1){
+      curSwap.pA.slot=curSwap.sB;curSwap.pB.slot=curSwap.sA;
+      curSwap.pA.x=x2;curSwap.pA.y=H*.6;curSwap.pB.x=x1;curSwap.pB.y=H*.6;
+      curSwap=null;
+    }
+  }else if(state==='reveal'){lift=Math.min(52,lift+4);}
+}
+function render(){
+  x.clearRect(0,0,W,H);
+  const pw=getPigW(),asz=pw*.52;
+  const sorted=[...pigs].sort((a,b)=>a.y-b.y);
+  for(const p of sorted){
+    const isUp=(state==='show'||state==='hide')?p.has:(state==='reveal'&&(p.has||p.slot===pickIdx));
+    const offY=isUp?lift:0;
+    if(p.has&&(state==='show'||state==='hide'||state==='reveal'))drawApple(p.x-asz/2,p.y+pw*.1,asz);
+    drawPig(p.x,p.y-offY,pw,p.slot+1);
+  }
+}
+function loop(){update();render();requestAnimationFrame(loop);}
+function choose(slot){
+  initAudio();
+  if(state!=='pick'||slot<0||slot>=getCnt())return;
+  pickIdx=slot;state='reveal';
+  const chosen=pigs.find(p=>p.slot===slot);
+  if(chosen&&chosen.has){
+    const gain=cOn.checked?(getCnt()*parseInt(cSpd.value,10)*50):(round*100);
+    score+=gain;scTxt.textContent=score;
+    if(score>hiScore){hiScore=score;hiTxt.textContent=hiScore;}
+    msgTxt.textContent=cOn.checked?'정답입니다! 계속 도전하세요!':`정답입니다! 다음 라운드(${round+1}단계)로 이동합니다!`;
+    [523.25,659.25,783.99,1046.5].forEach((f,i)=>setTimeout(()=>tone(f,.16,'triangle',.08),i*70));
+    nextTm=setTimeout(()=>{if(!cOn.checked)round++;startRound();},1500);
+  }else{
+    msgTxt.textContent=`틀렸습니다! 최종 점수: ${score}점 (클릭 또는 다시 시작)`;
+    tone(150,.35,'sawtooth',.09);
+    nextTm=setTimeout(()=>{state='over';},600);
+  }
+}
+c.addEventListener('pointerdown',e=>{
+  e.preventDefault();initAudio();
+  if(state==='over'){resetGame();return;}
+  if(state!=='pick')return;
+  const rect=c.getBoundingClientRect(),cx=e.clientX-rect.left,pw=getPigW(),n=getCnt();
+  for(let s=0;s<n;s++)if(Math.abs(cx-slotX(s))<pw*.6){choose(s);break;}
+});
+window.addEventListener('keydown',e=>{
+  if(document.activeElement.tagName==='INPUT'||document.activeElement.tagName==='SELECT')return;
+  if(state==='over'&&(e.code==='Space'||e.key==='Enter')){resetGame();return;}
+  if(e.key>='1'&&e.key<='9')choose(parseInt(e.key,10)-1);
+  if(e.key==='0')choose(9);
+});
+window.addEventListener('resize',resize);
+resize();startRound();loop();
+</script>
+</body>
+</html>
