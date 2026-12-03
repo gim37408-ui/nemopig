@@ -161,12 +161,12 @@ const facilities=[
 ];
 let curUser=null,isAdmin=false,selChar=0,waterTick=0;
 const cv=document.getElementById('worldC'),ctx=cv.getContext('2d');
-const player={x:370,y:285,vx:0,vy:0,chat:'',chatTm:0};
+const player={x:370,y:285,vx:0,vy:0,curDx:0,curDy:0,chat:'',chatTm:0};
 const keys={};
 
 const TOWN_API="/.netlify/functions/town";
 const others={};
-let syncTimer=null;
+let syncTimer=null,mySeq=0;
 
 function updateOnlineCount(){
   document.getElementById('onlineCntTxt').textContent=1+Object.keys(others).length;
@@ -176,8 +176,18 @@ async function syncWorldFast(){
   if(!curUser)return;
   const st=document.getElementById('netStateTxt');
   const t0=performance.now();
+  mySeq++;
   try{
-    const pkt={id:curUser,x:Math.round(player.x),y:Math.round(player.y),charId:selChar,chat:player.chatTm>0?player.chat:''};
+    const pkt={
+      id:curUser,
+      x:Math.round(player.x),
+      y:Math.round(player.y),
+      vx:player.curDx,
+      vy:player.curDy,
+      charId:selChar,
+      chat:player.chatTm>0?player.chat:'',
+      seq:mySeq
+    };
     const res=await fetch(`${TOWN_API}?t=${Date.now()}`,{
       method:'POST',
       cache:'no-store',
@@ -191,23 +201,29 @@ async function syncWorldFast(){
         if(k!==curUser){
           seen.add(k);
           if(!others[k]){
-            others[k]={id:k,x:v.x,y:v.y,tx:v.x,ty:v.y,charId:v.charId,chat:v.chat};
-          }else{
-            others[k].tx=v.x;others[k].ty=v.y;others[k].charId=v.charId;others[k].chat=v.chat;
+            others[k]={id:k,x:v.x,y:v.y,tx:v.x,ty:v.y,vx:v.vx||0,vy:v.vy||0,charId:v.charId,chat:v.chat,seq:v.seq||0};
+          }else if((v.seq||0)>=others[k].seq){
+            others[k].tx=v.x;
+            others[k].ty=v.y;
+            others[k].vx=v.vx||0;
+            others[k].vy=v.vy||0;
+            others[k].charId=v.charId;
+            others[k].chat=v.chat;
+            others[k].seq=v.seq||0;
           }
         }
       });
       Object.keys(others).forEach(k=>{if(!seen.has(k))delete others[k];});
       updateOnlineCount();
       const ping=Math.round(performance.now()-t0);
-      st.textContent=`● 실시간(${ping}ms)`;st.style.color='#4ade80';
+      st.textContent=`● 초고속(${ping}ms)`;st.style.color='#4ade80';
     }else{
       st.textContent='● 서버확인필요';st.style.color='#facc15';
     }
   }catch(e){
     st.textContent='● 연결재시도';st.style.color='#f87171';
   }
-  if(curUser)syncTimer=setTimeout(syncWorldFast,120);
+  if(curUser)syncTimer=setTimeout(syncWorldFast,35);
 }
 
 function connectGlobalWorld(){
@@ -419,6 +435,7 @@ function worldLoop(){
     if(keys['ArrowUp']||keys['KeyW'])dy=-3.8;
     if(keys['ArrowDown']||keys['KeyS'])dy=3.8;
   }
+  player.curDx=dx;player.curDy=dy;
   player.x=Math.max(26,Math.min(714,player.x+dx));
   player.y=Math.max(26,Math.min(404,player.y+dy));
 
@@ -441,8 +458,10 @@ function worldLoop(){
   });
 
   Object.values(others).forEach(o=>{
-    o.x+=(o.tx-o.x)*0.32;
-    o.y+=(o.ty-o.y)*0.32;
+    o.tx=Math.max(26,Math.min(714,o.tx+(o.vx||0)*0.85));
+    o.ty=Math.max(26,Math.min(404,o.ty+(o.vy||0)*0.85));
+    o.x+=(o.tx-o.x)*0.65;
+    o.y+=(o.ty-o.y)*0.65;
     drawAvatarWithTag(o.x,o.y,o.id,o.charId,o.chat);
   });
   drawAvatarWithTag(player.x,player.y,curUser||'게스트',selChar,player.chatTm>0?player.chat:'');
