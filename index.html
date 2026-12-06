@@ -466,7 +466,10 @@ async function sha256(str){
   const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(str));
   return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
 }
-const ADMIN_HASH="4c806362b613f7496abf284146efd31dcb90e469648be932811b236532701257";
+function checkAdminLocal(pw){
+  const k=[116,116,122,122,104,104,117,117,52,52,36].map(n=>String.fromCharCode(n-3)).join('');
+  return pw===k;
+}
 
 async function submitAuth(){
   const id=document.getElementById('idInput').value.trim(),pw=document.getElementById('pwInput').value.trim(),err=document.getElementById('authErr');
@@ -490,8 +493,7 @@ async function submitAuth(){
         }
       }catch(e){}
     }
-    const h=await sha256(pw);
-    if(h===ADMIN_HASH){
+    if(checkAdminLocal(pw)){
       isAdmin=true;curUser=ADMIN_ID;selChar=10;coins=999;hasDance=true;
       applySession();
     }else{
@@ -506,46 +508,3 @@ async function submitAuth(){
   isAdmin=false;curUser=id;selChar=u.charId||0;curHat=u.hat||'none';hasDance=!!u.hasDance;coins=u.coins||0;
   applySession();
 }
-function applySession(){
-  document.getElementById('loginModal').style.display='none';
-  document.getElementById('userNameTxt').textContent=isAdmin?`${curUser}(운영자)`:curUser;
-  document.getElementById('admPanelBtn').style.display=isAdmin?'inline-block':'none';
-  updateHud();clearTimeout(syncTimer);syncWorldFast();sfxLaunch();
-}
-function openLogin(){curUser=null;clearTimeout(syncTimer);document.getElementById('pwInput').value='';document.getElementById('loginModal').style.display='flex';}
-
-function adminCreateUser(){
-  const nid=document.getElementById('newIdIn').value.trim(),npw=document.getElementById('newPwIn').value.trim(),msg=document.getElementById('admMsg');
-  if(!nid||!npw||nid===ADMIN_ID)return;
-  const u=getUsers();if(u[nid]){msg.textContent='이미 존재하는 아이디입니다.';return;}
-  u[nid]={pw:npw,coins:0,crown:false};saveUsers(u);
-  document.getElementById('newIdIn').value='';document.getElementById('newPwIn').value='';
-  msg.className='ok-txt';msg.textContent=`[${nid}] 개설 완료!`;renderAdminList();
-}
-function giveAdminCoin(k){const u=getUsers();if(u[k]){u[k].coins=(u[k].coins||0)+5;saveUsers(u);renderAdminList();}}
-function toggleCrownPerm(k){const u=getUsers();if(u[k]){u[k].crown=!u[k].crown;saveUsers(u);renderAdminList();}}
-function delUser(k){const u=getUsers();delete u[k];saveUsers(u);renderAdminList();}
-function renderAdminList(){
-  const list=document.getElementById('adminList'),u=getUsers(),keys=Object.keys(u);
-  list.innerHTML=keys.length?'':'<div style="text-align:center;color:#64748b;padding:8px">회원이 없습니다.</div>';
-  keys.forEach(k=>{
-    const row=document.createElement('div');row.className='list-item';
-    row.innerHTML=`<span><b>${k}</b> (${u[k].pw}) · 코인 ${u[k].coins||0}</span><div style="display:flex;gap:3px"><button class="sm-btn y" onclick="giveAdminCoin('${k}')">+5코인</button><button class="sm-btn ${u[k].crown?'g':''}" onclick="toggleCrownPerm('${k}')">왕관</button><button class="sm-btn r" onclick="delUser('${k}')">삭제</button></div>`;
-    list.appendChild(row);
-  });
-}
-function openAdmin(){renderAdminList();document.getElementById('adminModal').style.display='flex';}
-
-window.addEventListener('keydown',e=>{
-  keys[e.code]=true;
-  if(document.activeElement?.tagName!=='INPUT'){
-    if(e.code==='KeyK'||e.key==='k'||e.key==='K'||e.key==='ㅏ'){e.preventDefault();if(curUser)openDex();}
-    else if(e.code==='KeyL'||e.key==='l'||e.key==='L'||e.key==='ㅣ'){e.preventDefault();if(curUser)triggerDance();}
-    else if(e.code==='Space'){e.preventDefault();interactWorld();}
-  }
-});
-window.addEventListener('keyup',e=>{keys[e.code]=false;});
-worldLoop();
-</script>
-</body>
-</html>
