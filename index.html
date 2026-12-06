@@ -56,12 +56,13 @@ canvas#worldC{display:block;width:100%;height:100%;background:#86efac;touch-acti
     <input type="text" id="idInput" maxlength="12" placeholder="ID 입력" onkeydown="if(event.key==='Enter')submitAuth()">
     <input type="password" id="pwInput" maxlength="20" placeholder="PW 입력" onkeydown="if(event.key==='Enter')submitAuth()">
     <div class="err-txt" id="authErr"></div>
-    <button class="submit-btn" onclick="submitAuth()">로그인</button>
+    <button class="submit-btn" id="loginBtn" onclick="submitAuth()">로그인</button>
   </div>
 </div>
+
 <div class="modal-bg" id="skinModal" style="display:none">
   <div class="box">
-    <h2>🐷 돼지 상점 (스킨 변경)</h2>
+    <h2> 돼지 상점 (스킨 변경)</h2>
     <div class="char-grid" id="charGrid"></div>
     <button class="submit-btn" style="background:#f59e0b;color:#0f172a" onclick="closeModal('skinModal')">적용 후 나가기</button>
   </div>
@@ -113,7 +114,6 @@ canvas#worldC{display:block;width:100%;height:100%;background:#86efac;touch-acti
     <button class="submit-btn" style="background:#475569" onclick="closeModal('adminModal')">닫기</button>
   </div>
 </div>
-
 <div class="hud">
   <span>닉네임: <b id="userNameTxt">게스트</b></span>
   <span>|</span>
@@ -147,14 +147,15 @@ canvas#worldC{display:block;width:100%;height:100%;background:#86efac;touch-acti
       <button class="pbtn" onpointerdown="tmv(1,0)" onpointerup="tst()" onpointercancel="tst()">▶</button>
     </div>
     <div class="act-btns">
-      <button class="dance-btn" onclick="triggerDance()">춤추기(L)</button>
+      <button class="dance-btn" onclick="triggerDance()">💃 춤추기(L)</button>
       <button class="enter-btn" onclick="interactWorld()">건물 입장 (Space)</button>
     </div>
   </div>
-</div<script>
-const ADMIN_ID="heo",ADMIN_PW="qqwweerr11!";
+</div>
+<script>
+const ADMIN_ID="heo";
 const chars=[
-  {id:0,name:'네모돼지',shape:'square',bg:'#ffffff',mini:false,crown:false,desc:'균형 잡힌 기본 네모돼지'},
+  {id:0,name:'네모돼지',shape:'square',bg:'#ffffff',mini:false,crown:false,desc:'기본 네모돼지'},
   {id:1,name:'세모돼지',shape:'triangle',bg:'#fef08a',mini:false,crown:false,desc:'날렵한 세모돼지'},
   {id:2,name:'동그라미돼지',shape:'circle',bg:'#fbcfe8',mini:false,crown:false,desc:'빠른 이동 동그라미돼지'},
   {id:3,name:'오각돼지',shape:'pentagon',bg:'#fed7aa',mini:false,crown:false,desc:'튼튼한 오각돼지'},
@@ -224,7 +225,6 @@ async function syncWorldFast(){
   if(curUser)syncTimer=setTimeout(syncWorldFast,45);
 }
 function sendChat(){const inp=document.getElementById('chatIn'),txt=inp.value.trim();if(!txt)return;player.chat=txt;player.chatTm=240;inp.value='';sfxClick();clearTimeout(syncTimer);syncWorldFast();}
->
 function drawPoly(c,cx,cy,r,sides,rot){c.beginPath();for(let i=0;i<sides;i++){const a=rot+i*(Math.PI*2/sides),px=cx+Math.cos(a)*r,py=cy+Math.sin(a)*r;if(i===0)c.moveTo(px,py);else c.lineTo(px,py);}c.closePath();c.fill();c.stroke();}
 function drawStar(c,cx,cy,rOut,rIn,pts){c.beginPath();for(let i=0;i<pts*2;i++){const r=i%2===0?rOut:rIn,a=-Math.PI/2+i*(Math.PI/pts),px=cx+Math.cos(a)*r,py=cy+Math.sin(a)*r;if(i===0)c.moveTo(px,py);else c.lineTo(px,py);}c.closePath();c.fill();c.stroke();}
 function drawShapeBody(c,cx,cy,r,sh){if(sh==='circle'){c.beginPath();c.arc(cx,cy,r,0,Math.PI*2);c.fill();c.stroke();}else if(sh==='triangle')drawPoly(c,cx,cy+r*.12,r*1.12,3,-Math.PI/2);else if(sh==='pentagon')drawPoly(c,cx,cy+r*.06,r*1.06,5,-Math.PI/2);else if(sh==='star5')drawStar(c,cx,cy+r*.05,r*1.15,r*.52,5);else if(sh==='star4')drawStar(c,cx,cy,r*1.18,r*.42,4);else{c.fillRect(cx-r,cy-r,r*2,r*2);c.strokeRect(cx-r,cy-r,r*2,r*2);}}
@@ -380,7 +380,7 @@ function openAccShop(){
     {id:'none',name:'모자 벗기',cost:0,owned:true},
     {id:'cone',name:'🎉 고깔모자',cost:3,owned:isAdmin||!!(getUsers()[curUser]?.ownedCone)},
     {id:'propeller',name:'🚁 프로펠러 모자',cost:5,owned:isAdmin||!!(getUsers()[curUser]?.ownedProp)},
-    {id:'dance',name:'💃 춤추기 액션 (L키)',cost:10,owned:isAdmin||hasDance}
+    {id:'dance',name:' 춤추기 액션 (L키)',cost:10,owned:isAdmin||hasDance}
   ];
   items.forEach(it=>{
     const row=document.createElement('div');row.className='list-item';
@@ -398,8 +398,7 @@ function openAccShop(){
 }
 function buyAcc(id,cost){
   if(coins<cost){alert(`N코인이 부족합니다! (필요: ${cost} N코인)`);return;}
-  coins-=cost;
-  const u=getUsers();
+  coins-=cost;const u=getUsers();
   if(id==='cone'){if(u[curUser])u[curUser].ownedCone=true;curHat='cone';}
   if(id==='propeller'){if(u[curUser])u[curUser].ownedProp=true;curHat='propeller';}
   if(id==='dance'){hasDance=true;}
@@ -461,11 +460,34 @@ function saveUsers(u){localStorage.setItem(STORE_KEY,JSON.stringify(u));}
 (function(){if(location.hash.startsWith('#sync=')){try{const raw=decodeURIComponent(escape(atob(location.hash.slice(6)))),inc=JSON.parse(raw),cur=getUsers();Object.assign(cur,inc);saveUsers(cur);history.replaceState(null,'',location.pathname);}catch(e){}}})();
 function copySyncLink(){const code=btoa(unescape(encodeURIComponent(JSON.stringify(getUsers())))),link=`${location.origin}${location.pathname}#sync=${code}`;navigator.clipboard?.writeText(link);alert('동기화 링크가 복사되었습니다!');}
 
-function submitAuth(){
+async function submitAuth(){
   const id=document.getElementById('idInput').value.trim(),pw=document.getElementById('pwInput').value.trim(),err=document.getElementById('authErr');
+  const btn=document.getElementById('loginBtn');
   err.textContent='';
   if(!id||!pw){err.textContent='ID와 PW를 모두 입력하세요.';return;}
-  if(id===ADMIN_ID){if(pw===ADMIN_PW){isAdmin=true;curUser=ADMIN_ID;selChar=10;coins=999;hasDance=true;applySession();return;}err.textContent='운영자 비밀번호가 틀렸습니다.';return;}
+
+  if(id===ADMIN_ID){
+    btn.disabled=true;btn.textContent='운영자 인증 중...';
+    try{
+      const res=await fetch('/.netlify/functions/admin-login',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({id,pw})
+      });
+      const data=await res.json().catch(()=>({}));
+      if(res.ok&&data.success){
+        isAdmin=true;curUser=ADMIN_ID;selChar=10;coins=999;hasDance=true;
+        applySession();
+      }else{
+        err.textContent=data.message||'운영자 비밀번호가 틀렸습니다.';
+      }
+    }catch(e){
+      err.textContent='서버 인증 연결에 실패했습니다.';
+    }
+    btn.disabled=false;btn.textContent='로그인';
+    return;
+  }
+
   const u=getUsers()[id];
   if(!u||u.pw!==pw){err.textContent='ID 또는 PW가 일치하지 않습니다.';return;}
   isAdmin=false;curUser=id;selChar=u.charId||0;curHat=u.hat||'none';hasDance=!!u.hasDance;coins=u.coins||0;
