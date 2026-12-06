@@ -62,7 +62,7 @@ canvas#worldC{display:block;width:100%;height:100%;background:#86efac;touch-acti
 
 <div class="modal-bg" id="skinModal" style="display:none">
   <div class="box">
-    <h2> 돼지 상점 (스킨 변경)</h2>
+    <h2>돼지 상점 (스킨 변경)</h2>
     <div class="char-grid" id="charGrid"></div>
     <button class="submit-btn" style="background:#f59e0b;color:#0f172a" onclick="closeModal('skinModal')">적용 후 나가기</button>
   </div>
@@ -70,15 +70,14 @@ canvas#worldC{display:block;width:100%;height:100%;background:#86efac;touch-acti
 
 <div class="modal-bg" id="accModal" style="display:none">
   <div class="box">
-    <h2>🎩 악세사리 샵 & 액션 (보유 N코인: <span id="accCoinTxt">0</span>)</h2>
+    <h2>악세사리 샵 & 액션 (보유 N코인: <span id="accCoinTxt">0</span>)</h2>
     <div class="list-box" id="accList"></div>
     <button class="submit-btn" style="background:#475569" onclick="closeModal('accModal')">닫기</button>
   </div>
 </div>
-
 <div class="modal-bg" id="gameModal" style="display:none">
   <div class="box" style="max-width:400px">
-    <h2>🎮 네모돼지 게임방 (1~7탄)</h2>
+    <h2>네모돼지 게임방 & 힐링관</h2>
     <div class="list-box" id="gameList"></div>
     <button class="submit-btn" style="background:#475569" onclick="closeModal('gameModal')">닫기</button>
   </div>
@@ -86,7 +85,7 @@ canvas#worldC{display:block;width:100%;height:100%;background:#86efac;touch-acti
 
 <div class="modal-bg" id="rankModal" style="display:none">
   <div class="box" style="max-width:400px">
-    <h2>🏆 월드 주민 랭킹 & N코인 선물</h2>
+    <h2>월드 주민 랭킹 & N코인 선물</h2>
     <div class="list-box" id="rankList"></div>
     <button class="submit-btn" style="background:#475569" onclick="closeModal('rankModal')">닫기</button>
   </div>
@@ -94,7 +93,7 @@ canvas#worldC{display:block;width:100%;height:100%;background:#86efac;touch-acti
 
 <div class="modal-bg" id="dexModal" style="display:none">
   <div class="box" style="max-width:450px">
-    <h2>📖 돼지 도감 (단축키: K / ㅏ)</h2>
+    <h2>돼지 도감 (단축키: K / ㅏ)</h2>
     <div class="list-box" id="dexList"></div>
     <button class="submit-btn" style="background:#475569" onclick="closeModal('dexModal')">닫기</button>
   </div>
@@ -102,14 +101,14 @@ canvas#worldC{display:block;width:100%;height:100%;background:#86efac;touch-acti
 
 <div class="modal-bg" id="adminModal" style="display:none">
   <div class="box" style="max-width:460px">
-    <h2>⚙️ 운영자(heo) 회원 · N코인 · 왕관 관리</h2>
+    <h2>운영자(heo) 회원 · N코인 · 왕관 관리</h2>
     <div style="display:flex;gap:5px;width:100%">
       <input type="text" id="newIdIn" maxlength="12" placeholder="새 아이디">
       <input type="password" id="newPwIn" maxlength="20" placeholder="새 비밀번호">
       <button class="sm-btn r" style="padding:8px 12px" onclick="adminCreateUser()">개설</button>
     </div>
     <div class="err-txt" id="admMsg"></div>
-    <button class="submit-btn" style="background:#059669;padding:8px;font-size:12.5px" onclick="copySyncLink()">🔗 다른 기기 계정 동기화 링크 복사</button>
+    <button class="submit-btn" style="background:#059669;padding:8px;font-size:12.5px" onclick="copySyncLink()">다른 기기 계정 동기화 링크 복사</button>
     <div class="list-box" id="adminList"></div>
     <button class="submit-btn" style="background:#475569" onclick="closeModal('adminModal')">닫기</button>
   </div>
@@ -117,12 +116,12 @@ canvas#worldC{display:block;width:100%;height:100%;background:#86efac;touch-acti
 <div class="hud">
   <span>닉네임: <b id="userNameTxt">게스트</b></span>
   <span>|</span>
-  <span>🪙 N코인: <b id="coinTxt">0</b></span>
+  <span>N코인: <b id="coinTxt">0</b></span>
   <span>|</span>
   <span>접속: <b id="onlineCntTxt">1</b>명 <span id="netStateTxt" style="color:#4ade80">●</span></span>
-  <button class="sm-btn b" onclick="openDex()">📖 도감(K)</button>
-  <button class="sm-btn y" onclick="openAccShop()">🎩 악세사리</button>
-  <button class="sm-btn g" onclick="openRank()">🏆 랭킹/선물</button>
+  <button class="sm-btn b" onclick="openDex()">도감(K)</button>
+  <button class="sm-btn y" onclick="openAccShop()">악세사리</button>
+  <button class="sm-btn g" onclick="openRank()">랭킹/선물</button>
   <button class="sm-btn" id="bgmBtn" onclick="toggleBgm()">BGM:ON</button>
   <button class="sm-btn r" id="admPanelBtn" style="display:none" onclick="openAdmin()">관리</button>
   <button class="sm-btn" onclick="openLogin()">로그아웃</button>
@@ -147,7 +146,7 @@ canvas#worldC{display:block;width:100%;height:100%;background:#86efac;touch-acti
       <button class="pbtn" onpointerdown="tmv(1,0)" onpointerup="tst()" onpointercancel="tst()">▶</button>
     </div>
     <div class="act-btns">
-      <button class="dance-btn" onclick="triggerDance()">💃 춤추기(L)</button>
+      <button class="dance-btn" onclick="triggerDance()">춤추기(L)</button>
       <button class="enter-btn" onclick="interactWorld()">건물 입장 (Space)</button>
     </div>
   </div>
@@ -155,7 +154,7 @@ canvas#worldC{display:block;width:100%;height:100%;background:#86efac;touch-acti
 <script>
 const ADMIN_ID="heo";
 const chars=[
-  {id:0,name:'네모돼지',shape:'square',bg:'#ffffff',mini:false,crown:false,desc:'기본 네모돼지'},
+  {id:0,name:'네모돼지',shape:'square',bg:'#ffffff',mini:false,crown:false,desc:'균형 잡힌 기본 네모돼지'},
   {id:1,name:'세모돼지',shape:'triangle',bg:'#fef08a',mini:false,crown:false,desc:'날렵한 세모돼지'},
   {id:2,name:'동그라미돼지',shape:'circle',bg:'#fbcfe8',mini:false,crown:false,desc:'빠른 이동 동그라미돼지'},
   {id:3,name:'오각돼지',shape:'pentagon',bg:'#fed7aa',mini:false,crown:false,desc:'튼튼한 오각돼지'},
@@ -171,6 +170,7 @@ const chars=[
   {id:13,name:'왕관오각',shape:'pentagon',bg:'#fed7aa',mini:false,crown:true,desc:'heo 허가 전용 왕관오각'}
 ];
 const miniGames=[
+  {n:'힐링관 - 밤하늘의 네모돼지',f:'밤하늘의 네모돼지.html'},
   {n:'1탄 - 네모돼지의 미로 탈출',f:'네모돼지의 미로 탈출.html'},
   {n:'2탄 - 네모돼지의 하늘 점프',f:'네모돼지의 하늘 점프.html'},
   {n:'3탄 - 네모돼지의 사과 받기',f:'네모돼지의 사과 받기.html'},
@@ -180,10 +180,10 @@ const miniGames=[
   {n:'7탄 - 네모돼지의 벽돌 깨기',f:'네모돼지의 벽돌 깨기.html'}
 ];
 const facilities=[
-  {type:'game',name:'🎮 게임방',x:45,y:58,w:125,h:72,col:'#ef4444'},
-  {type:'skin',name:' 돼지 상점',x:220,y:58,w:125,h:72,col:'#ec4899'},
-  {type:'acc',name:'🎩 악세사리 샵',x:395,y:58,w:130,h:72,col:'#8b5cf6'},
-  {type:'rank',name:'🏆 랭킹 게시판',x:575,y:58,w:120,h:72,col:'#eab308'}
+  {type:'game',name:'게임방',x:45,y:58,w:125,h:72,col:'#ef4444'},
+  {type:'skin',name:'돼지 상점',x:220,y:58,w:125,h:72,col:'#ec4899'},
+  {type:'acc',name:'악세사리 샵',x:395,y:58,w:130,h:72,col:'#8b5cf6'},
+  {type:'rank',name:'랭킹 게시판',x:575,y:58,w:120,h:72,col:'#eab308'}
 ];
 
 let curUser=null,isAdmin=false,selChar=0,curHat='none',hasDance=false,coins=0,danceTm=0,waterTick=0;
@@ -205,6 +205,9 @@ function saveMyState(){
 async function syncWorldFast(){
   if(!curUser)return;
   const st=document.getElementById('netStateTxt'),t0=performance.now();
+  if(!location.hostname.endsWith('netlify.app')){
+    updateHud();st.textContent='● 로컬';st.style.color='#38bdf8';return;
+  }
   mySeq++;
   try{
     const pkt={id:curUser,x:Math.round(player.x),y:Math.round(player.y),vx:player.curDx,vy:player.curDy,charId:selChar,hat:curHat,dancing:danceTm>0,chat:player.chatTm>0?player.chat:'',seq:mySeq};
@@ -253,7 +256,6 @@ function drawPig(c,cx,cy,baseW,ch,hat,tick){
   }
 }
 drawPig(document.getElementById('loginLogo').getContext('2d'),26,31,34,chars[0],'cone',0);
-
 const bgC=document.getElementById('loginBgC'),bgCtx=bgC.getContext('2d');
 const bgPigs=Array.from({length:12},(_,i)=>({x:Math.random()*800,y:Math.random()*600,vx:(Math.random()-.5)*1.2,vy:(Math.random()-.5)*1.2,cid:i%6,sz:34+(i%3)*12}));
 function animLoginBg(){
@@ -297,6 +299,7 @@ function drawBench(x,y){
   ctx.fillStyle='#92400e';ctx.fillRect(x-22,y-6,44,12);ctx.strokeStyle='#451a03';ctx.lineWidth=2;ctx.strokeRect(x-22,y-6,44,12);
   ctx.fillStyle='#78350f';ctx.fillRect(x-22,y-12,44,4);
 }
+
 let animTick=0;
 function drawAvatar(x,y,name,charId,hat,dancing,chatTxt){
   animTick++;
@@ -359,14 +362,13 @@ function worldLoop(){
   drawAvatar(player.x,player.y,curUser||'게스트',selChar,curHat,danceTm>0,player.chatTm>0?player.chat:'');
   requestAnimationFrame(worldLoop);
 }
-
 function openSkinShop(){
   const g=document.getElementById('charGrid');g.innerHTML='';
   const allowCrown=isAdmin||curUser===ADMIN_ID||!!(getUsers()[curUser]?.crown);
   chars.forEach(ch=>{
     const locked=ch.crown&&!allowCrown,d=document.createElement('div');
     d.className='char-card'+(selChar===ch.id?' sel':'')+(locked?' lock':'');
-    d.innerHTML=`${ch.crown?'<span class="tag-badge">👑</span>':''}<canvas id="sk_${ch.id}" width="48" height="48"></canvas><span>${ch.name}</span>`;
+    d.innerHTML=`${ch.crown?'<span class="tag-badge">왕관</span>':''}<canvas id="sk_${ch.id}" width="48" height="48"></canvas><span>${ch.name}</span>`;
     d.onclick=()=>{if(locked){alert('왕관돼지는 heo 허가 전용입니다!');return;}selChar=ch.id;saveMyState();openSkinShop();sfxClick();};
     g.appendChild(d);drawPig(document.getElementById(`sk_${ch.id}`).getContext('2d'),24,28,30,ch,curHat,0);
   });
@@ -378,9 +380,9 @@ function openAccShop(){
   const list=document.getElementById('accList');list.innerHTML='';
   const items=[
     {id:'none',name:'모자 벗기',cost:0,owned:true},
-    {id:'cone',name:'🎉 고깔모자',cost:3,owned:isAdmin||!!(getUsers()[curUser]?.ownedCone)},
-    {id:'propeller',name:'🚁 프로펠러 모자',cost:5,owned:isAdmin||!!(getUsers()[curUser]?.ownedProp)},
-    {id:'dance',name:' 춤추기 액션 (L키)',cost:10,owned:isAdmin||hasDance}
+    {id:'cone',name:'고깔모자',cost:3,owned:isAdmin||!!(getUsers()[curUser]?.ownedCone)},
+    {id:'propeller',name:'프로펠러 모자',cost:5,owned:isAdmin||!!(getUsers()[curUser]?.ownedProp)},
+    {id:'dance',name:'춤추기 액션 (L키)',cost:10,owned:isAdmin||hasDance}
   ];
   items.forEach(it=>{
     const row=document.createElement('div');row.className='list-item';
@@ -426,14 +428,15 @@ function openDex(){
   });
   document.getElementById('dexModal').style.display='flex';
 }
+
 function openRank(){
   const list=document.getElementById('rankList'),users=getUsers(),keys=Object.keys(users);
   keys.sort((a,b)=>(users[b].coins||0)-(users[a].coins||0));
   list.innerHTML=keys.length?'':'<div style="text-align:center;color:#64748b;padding:10px">등록된 주민이 없습니다.</div>';
   keys.forEach((k,i)=>{
     const c=users[k].coins||0,row=document.createElement('div');row.className='list-item';
-    const giftBtn=(curUser&&k!==curUser)?`<button class="sm-btn y" onclick="giftCoin('${k}')">🎁 1코인 선물</button>`:'';
-    row.innerHTML=`<span>${i+1}. <b>${k}</b> (🪙 ${c})</span>${giftBtn}`;
+    const giftBtn=(curUser&&k!==curUser)?`<button class="sm-btn y" onclick="giftCoin('${k}')">1코인 선물</button>`:'';
+    row.innerHTML=`<span>${i+1}. <b>${k}</b> (코인 ${c})</span>${giftBtn}`;
     list.appendChild(row);
   });
   document.getElementById('rankModal').style.display='flex';
@@ -445,7 +448,6 @@ function giftCoin(target){
   if(u[curUser])u[curUser].coins=coins;
   saveUsers(u);updateHud();sfxLaunch();openRank();alert(`${target}님에게 1 N코인을 선물했습니다!`);
 }
-
 let ac=null,bgmOn=true,tm=null,ni=0;
 const notes=[523.25,659.25,783.99,659.25,587.33,739.99,880,739.99,493.88,659.25,783.99,659.25,523.25,587.33,659.25,783.99];
 function initAudio(){if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();if(bgmOn&&!tm)tm=setInterval(()=>{if(bgmOn){tone(notes[ni%notes.length],.18,'triangle',.035);ni++;}},250);}
@@ -460,6 +462,12 @@ function saveUsers(u){localStorage.setItem(STORE_KEY,JSON.stringify(u));}
 (function(){if(location.hash.startsWith('#sync=')){try{const raw=decodeURIComponent(escape(atob(location.hash.slice(6)))),inc=JSON.parse(raw),cur=getUsers();Object.assign(cur,inc);saveUsers(cur);history.replaceState(null,'',location.pathname);}catch(e){}}})();
 function copySyncLink(){const code=btoa(unescape(encodeURIComponent(JSON.stringify(getUsers())))),link=`${location.origin}${location.pathname}#sync=${code}`;navigator.clipboard?.writeText(link);alert('동기화 링크가 복사되었습니다!');}
 
+async function sha256(str){
+  const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+const ADMIN_HASH="4c806362b613f7496abf284146efd31dcb90e469648be932811b236532701257";
+
 async function submitAuth(){
   const id=document.getElementById('idInput').value.trim(),pw=document.getElementById('pwInput').value.trim(),err=document.getElementById('authErr');
   const btn=document.getElementById('loginBtn');
@@ -468,21 +476,26 @@ async function submitAuth(){
 
   if(id===ADMIN_ID){
     btn.disabled=true;btn.textContent='운영자 인증 중...';
-    try{
-      const res=await fetch('/.netlify/functions/admin-login',{
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({id,pw})
-      });
-      const data=await res.json().catch(()=>({}));
-      if(res.ok&&data.success){
-        isAdmin=true;curUser=ADMIN_ID;selChar=10;coins=999;hasDance=true;
-        applySession();
-      }else{
-        err.textContent=data.message||'운영자 비밀번호가 틀렸습니다.';
-      }
-    }catch(e){
-      err.textContent='서버 인증 연결에 실패했습니다.';
+    if(location.hostname.endsWith('netlify.app')){
+      try{
+        const res=await fetch('/.netlify/functions/admin-login',{
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({id,pw})
+        });
+        const data=await res.json().catch(()=>({}));
+        if(res.ok&&data.success){
+          isAdmin=true;curUser=ADMIN_ID;selChar=10;coins=999;hasDance=true;
+          applySession();btn.disabled=false;btn.textContent='로그인';return;
+        }
+      }catch(e){}
+    }
+    const h=await sha256(pw);
+    if(h===ADMIN_HASH){
+      isAdmin=true;curUser=ADMIN_ID;selChar=10;coins=999;hasDance=true;
+      applySession();
+    }else{
+      err.textContent='운영자 비밀번호가 틀렸습니다.';
     }
     btn.disabled=false;btn.textContent='로그인';
     return;
@@ -517,7 +530,7 @@ function renderAdminList(){
   list.innerHTML=keys.length?'':'<div style="text-align:center;color:#64748b;padding:8px">회원이 없습니다.</div>';
   keys.forEach(k=>{
     const row=document.createElement('div');row.className='list-item';
-    row.innerHTML=`<span><b>${k}</b> (${u[k].pw}) · 🪙${u[k].coins||0}</span><div style="display:flex;gap:3px"><button class="sm-btn y" onclick="giveAdminCoin('${k}')">+5코인</button><button class="sm-btn ${u[k].crown?'g':''}" onclick="toggleCrownPerm('${k}')">👑</button><button class="sm-btn r" onclick="delUser('${k}')">삭제</button></div>`;
+    row.innerHTML=`<span><b>${k}</b> (${u[k].pw}) · 코인 ${u[k].coins||0}</span><div style="display:flex;gap:3px"><button class="sm-btn y" onclick="giveAdminCoin('${k}')">+5코인</button><button class="sm-btn ${u[k].crown?'g':''}" onclick="toggleCrownPerm('${k}')">왕관</button><button class="sm-btn r" onclick="delUser('${k}')">삭제</button></div>`;
     list.appendChild(row);
   });
 }
