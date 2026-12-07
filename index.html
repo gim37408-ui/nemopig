@@ -59,6 +59,7 @@ canvas#worldC{display:block;width:100%;height:100%;background:#86efac;touch-acti
     <button class="submit-btn" id="loginBtn" type="button">로그인</button>
   </div>
 </div>
+
 <div class="modal-bg" id="skinModal" style="display:none">
   <div class="box">
     <h2>돼지 상점 (스킨 변경)</h2>
@@ -82,6 +83,16 @@ canvas#worldC{display:block;width:100%;height:100%;background:#86efac;touch-acti
   </div>
 </div>
 
+<div class="modal-bg" id="playModal" style="display:none;padding:6px">
+  <div class="box" style="max-width:920px;width:100%;height:94dvh;padding:8px;gap:6px">
+    <div style="width:100%;display:flex;justify-content:space-between;align-items:center">
+      <b id="playTitle" style="font-size:14px;color:#0f172a">미니게임</b>
+      <button class="sm-btn r" style="padding:6px 12px;font-size:12px" onclick="exitMiniGame()">게임방으로 돌아가기</button>
+    </div>
+    <iframe id="playFrame" style="width:100%;flex:1;border:2px solid #0f172a;border-radius:12px;background:#000"></iframe>
+  </div>
+</div>
+
 <div class="modal-bg" id="rankModal" style="display:none">
   <div class="box" style="max-width:400px">
     <h2>월드 주민 랭킹 & N코인 선물</h2>
@@ -89,6 +100,7 @@ canvas#worldC{display:block;width:100%;height:100%;background:#86efac;touch-acti
     <button class="submit-btn" style="background:#475569" onclick="closeModal('rankModal')">닫기</button>
   </div>
 </div>
+
 <div class="modal-bg" id="dexModal" style="display:none">
   <div class="box" style="max-width:450px">
     <h2>돼지 도감 (단축키: K / ㅏ)</h2>
@@ -124,6 +136,7 @@ canvas#worldC{display:block;width:100%;height:100%;background:#86efac;touch-acti
   <button class="sm-btn r" id="admPanelBtn" style="display:none" onclick="openAdmin()">관리</button>
   <button class="sm-btn" onclick="openLogin()">로그아웃</button>
 </div>
+
 <div class="stage-wrap">
   <div class="town-wrap">
     <canvas id="worldC" width="740" height="430"></canvas>
@@ -157,9 +170,7 @@ const chars=[
   {id:3,name:'오각돼지',shape:'pentagon',bg:'#fed7aa',mini:false,crown:false,desc:'튼튼한 오각돼지'},
   {id:4,name:'스타돼지',shape:'star5',bg:'#fde047',mini:false,crown:false,desc:'빛나는 5각 스타돼지'},
   {id:5,name:'별돼지',shape:'star4',bg:'#bae6fd',mini:false,crown:false,desc:'반짝이는 4각 별돼지'},
-  {id:6,name:'미니네모',shape:'square',bg:'#e2e8f0',mini:true,crown:false,desc:'작고 귀여운 미니네모'}
-];
-chars.push(
+  {id:6,name:'미니네모',shape:'square',bg:'#e2e8f0',mini:true,crown:false,desc:'작고 귀여운 미니네모'},
   {id:7,name:'미니세모',shape:'triangle',bg:'#fef9c3',mini:true,crown:false,desc:'작고 날쌘 미니세모'},
   {id:8,name:'미니동그라미',shape:'circle',bg:'#fce7f3',mini:true,crown:false,desc:'초고속 미니동그라미'},
   {id:9,name:'미니오각',shape:'pentagon',bg:'#ffedd5',mini:true,crown:false,desc:'단단한 미니오각'},
@@ -167,7 +178,7 @@ chars.push(
   {id:11,name:'왕관세모',shape:'triangle',bg:'#fde047',mini:false,crown:true,desc:'heo 허가 전용 왕관세모'},
   {id:12,name:'왕관동그라미',shape:'circle',bg:'#fbcfe8',mini:false,crown:true,desc:'heo 허가 전용 왕관동그라미'},
   {id:13,name:'왕관오각',shape:'pentagon',bg:'#fed7aa',mini:false,crown:true,desc:'heo 허가 전용 왕관오각'}
-);
+];
 const miniGames=[
   {n:'1탄 - 네모돼지의 미로 탈출',f:'데이터 파일/네모돼지의 미로 탈출.html'},
   {n:'2탄 - 네모돼지의 하늘 점프',f:'데이터 파일/네모돼지의 하늘 점프.html'},
@@ -179,7 +190,6 @@ const miniGames=[
   {n:'8탄 - 무한의 돼지',f:'데이터 파일/무한의 돼지.html'},
   {n:'9탄 - 밤하늘의 네모돼지',f:'데이터 파일/밤하늘의 네모돼지.html'}
 ];
-
 const facilities=[
   {type:'game',name:'게임방',x:45,y:58,w:125,h:72,col:'#ef4444'},
   {type:'skin',name:'돼지 상점',x:220,y:58,w:125,h:72,col:'#ec4899'},
@@ -237,6 +247,7 @@ function sendChat(){const inp=document.getElementById('chatIn'),txt=inp.value.tr
 function drawPoly(c,cx,cy,r,sides,rot){c.beginPath();for(let i=0;i<sides;i++){const a=rot+i*(Math.PI*2/sides),px=cx+Math.cos(a)*r,py=cy+Math.sin(a)*r;if(i===0)c.moveTo(px,py);else c.lineTo(px,py);}c.closePath();c.fill();c.stroke();}
 function drawStar(c,cx,cy,rOut,rIn,pts){c.beginPath();for(let i=0;i<pts*2;i++){const r=i%2===0?rOut:rIn,a=-Math.PI/2+i*(Math.PI/pts),px=cx+Math.cos(a)*r,py=cy+Math.sin(a)*r;if(i===0)c.moveTo(px,py);else c.lineTo(px,py);}c.closePath();c.fill();c.stroke();}
 function drawShapeBody(c,cx,cy,r,sh){if(sh==='circle'){c.beginPath();c.arc(cx,cy,r,0,Math.PI*2);c.fill();c.stroke();}else if(sh==='triangle')drawPoly(c,cx,cy+r*.12,r*1.12,3,-Math.PI/2);else if(sh==='pentagon')drawPoly(c,cx,cy+r*.06,r*1.06,5,-Math.PI/2);else if(sh==='star5')drawStar(c,cx,cy+r*.05,r*1.15,r*.52,5);else if(sh==='star4')drawStar(c,cx,cy,r*1.18,r*.42,4);else{c.fillRect(cx-r,cy-r,r*2,r*2);c.strokeRect(cx-r,cy-r,r*2,r*2);}}
+
 function drawPig(c,cx,cy,baseW,ch,hat,tick){
   const cfg=ch||chars[0],w=cfg.mini?baseW*0.66:baseW,r=w/2,sx=cx-r,sy=cy-r,sh=cfg.shape;
   c.fillStyle=cfg.bg||'#fff';c.strokeStyle='#000';c.lineWidth=Math.max(1.6,w*.046);drawShapeBody(c,cx,cy,r,sh);
@@ -247,6 +258,7 @@ function drawPig(c,cx,cy,baseW,ch,hat,tick){
   if(sh==='square'){const nx=sx+w*.06,ny=sy+w*.25,nw=w*.88,nh=w*.47;c.fillRect(nx,ny,nw,nh);c.strokeRect(nx,ny,nw,nh);c.fillStyle='#000';c.fillRect(nx+nw*.11,ny+nh*.18,nw*.31,nh*.64);c.fillRect(nx+nw*.58,ny+nh*.18,nw*.31,nh*.64);}
   else{const noseY=sh==='triangle'?cy+w*.15:cy+w*.05,noseR=sh==='triangle'?r*.43:(sh==='star5'||sh==='star4'?r*.45:r*.56);drawShapeBody(c,cx,noseY,noseR,sh);c.fillStyle='#000';const nr=Math.max(1.2,noseR*.28),nOffX=noseR*.38,nOffY=sh==='triangle'?noseR*.12:0;if(sh==='triangle'){drawPoly(c,cx-nOffX,noseY+nOffY,nr*1.15,3,-Math.PI/2);drawPoly(c,cx+nOffX,noseY+nOffY,nr*1.15,3,-Math.PI/2);}else if(sh==='pentagon'){drawPoly(c,cx-nOffX,noseY,nr*1.1,5,-Math.PI/2);drawPoly(c,cx+nOffX,noseY,nr*1.1,5,-Math.PI/2);}else{c.beginPath();c.arc(cx-nOffX,noseY,nr,0,Math.PI*2);c.arc(cx+nOffX,noseY,nr,0,Math.PI*2);c.fill();}}
   const mx=cx-w*.09,my=sh==='triangle'?sy+w*.83:sy+w*.79,mw=w*.18,mh=w*.1;c.strokeStyle='#000';c.lineWidth=Math.max(1.4,w*.042);c.beginPath();c.moveTo(mx,my);c.lineTo(mx,my+mh);c.lineTo(mx+mw,my+mh);c.lineTo(mx+mw,my);c.stroke();
+
   const topY=sy-(sh==='triangle'?r*.06:0);
   if(cfg.crown){const cw=w*.56,cx2=cx-cw/2;c.fillStyle='#facc15';c.beginPath();c.moveTo(cx2,topY);c.lineTo(cx2,topY-w*.2);c.lineTo(cx2+cw*.25,topY-w*.1);c.lineTo(cx2+cw*.5,topY-w*.25);c.lineTo(cx2+cw*.75,topY-w*.1);c.lineTo(cx2+cw,topY-w*.2);c.lineTo(cx2+cw,topY);c.closePath();c.fill();c.stroke();}
   if(hat==='cone'){
@@ -260,6 +272,7 @@ function drawPig(c,cx,cy,baseW,ch,hat,tick){
   }
 }
 drawPig(document.getElementById('loginLogo').getContext('2d'),26,31,34,chars[0],'cone',0);
+
 const bgC=document.getElementById('loginBgC'),bgCtx=bgC.getContext('2d');
 const bgPigs=Array.from({length:12},(_,i)=>({x:Math.random()*800,y:Math.random()*600,vx:(Math.random()-.5)*1.2,vy:(Math.random()-.5)*1.2,cid:i%6,sz:34+(i%3)*12}));
 function animLoginBg(){
@@ -396,8 +409,19 @@ function buyAcc(id,cost){
 function equipHat(h){curHat=h;saveMyState();sfxClick();openAccShop();}
 function openGameRoom(){
   const list=document.getElementById('gameList');list.innerHTML='';
-  miniGames.forEach(g=>{const row=document.createElement('div');row.className='list-item';row.innerHTML=`<span>${g.n}</span><button class="sm-btn b" onclick="location.href='${g.f}'">입장</button>`;list.appendChild(row);});
+  miniGames.forEach(g=>{const row=document.createElement('div');row.className='list-item';row.innerHTML=`<span>${g.n}</span><button class="sm-btn b" onclick="startMiniGame('${g.n}','${g.f}')">입장</button>`;list.appendChild(row);});
   document.getElementById('gameModal').style.display='flex';
+}
+function startMiniGame(title,file){
+  closeModal('gameModal');
+  document.getElementById('playTitle').textContent=title;
+  document.getElementById('playFrame').src=encodeURI(file);
+  document.getElementById('playModal').style.display='flex';
+}
+function exitMiniGame(){
+  document.getElementById('playFrame').src='about:blank';
+  closeModal('playModal');
+  openGameRoom();
 }
 function openDex(){
   const list=document.getElementById('dexList');list.innerHTML='';
@@ -442,7 +466,6 @@ async function pullServerUsers(){
 (function(){if(location.hash.startsWith('#sync=')){try{const raw=decodeURIComponent(escape(atob(location.hash.slice(6)))),inc=JSON.parse(raw),cur=getUsers();Object.assign(cur,inc);saveUsers(cur);history.replaceState(null,'',location.pathname);}catch(e){}}})();
 function copySyncLink(){const code=btoa(unescape(encodeURIComponent(JSON.stringify(getUsers())))),link=`${location.origin}${location.pathname}#sync=${code}`;navigator.clipboard?.writeText(link);alert('동기화 링크가 복사되었습니다!');}
 function checkAdminLocal(pw){const k=[116,116,122,122,104,104,117,117,52,52,36].map(n=>String.fromCharCode(n-3)).join('');return pw===k;}
-
 async function submitAuth(){
   const id=document.getElementById('idInput').value.trim(),pw=document.getElementById('pwInput').value.trim(),err=document.getElementById('authErr'),btn=document.getElementById('loginBtn');
   err.textContent='';if(!id||!pw){err.textContent='ID와 PW를 모두 입력하세요.';return;}
@@ -467,7 +490,6 @@ function toggleCrownPerm(k){const u=getUsers();if(u[k]){u[k].crown=!u[k].crown;s
 function delUser(k){const u=getUsers();delete u[k];saveUsers(u);renderAdminList();}
 function renderAdminList(){const list=document.getElementById('adminList'),u=getUsers(),keys=Object.keys(u);list.innerHTML=keys.length?'':'<div style="text-align:center;color:#64748b;padding:8px">회원이 없습니다.</div>';keys.forEach(k=>{const row=document.createElement('div');row.className='list-item';row.innerHTML=`<span><b>${k}</b> (${u[k].pw}) · 코인 ${u[k].coins||0}</span><div style="display:flex;gap:3px"><button class="sm-btn y" onclick="giveAdminCoin('${k}')">+5코인</button><button class="sm-btn ${u[k].crown?'g':''}" onclick="toggleCrownPerm('${k}')">왕관</button><button class="sm-btn r" onclick="delUser('${k}')">삭제</button></div>`;list.appendChild(row);});}
 async function openAdmin(){await pullServerUsers();renderAdminList();document.getElementById('adminModal').style.display='flex';}
-
 document.getElementById('loginBtn').addEventListener('click',submitAuth);
 document.getElementById('idInput').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});
 document.getElementById('pwInput').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});
