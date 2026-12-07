@@ -484,11 +484,59 @@ async function submitAuth(){
 }
 function applySession(){document.getElementById('loginModal').style.display='none';document.getElementById('userNameTxt').textContent=isAdmin?`${curUser}(운영자)`:curUser;document.getElementById('admPanelBtn').style.display=isAdmin?'inline-block':'none';updateHud();clearTimeout(syncTimer);syncWorldFast();sfxLaunch();}
 function openLogin(){curUser=null;clearTimeout(syncTimer);document.getElementById('pwInput').value='';document.getElementById('loginModal').style.display='flex';}
-async function adminCreateUser(){const nid=document.getElementById('newIdIn').value.trim(),npw=document.getElementById('newPwIn').value.trim(),msg=document.getElementById('admMsg');if(!nid||!npw||nid===ADMIN_ID)return;const u=await pullServerUsers();if(u[nid]){msg.textContent='이미 존재하는 아이디입니다.';return;}u[nid]={pw:npw,coins:0,crown:false};saveUsers(u);document.getElementById('newIdIn').value='';document.getElementById('newPwIn').value='';msg.className='ok-txt';msg.textContent=`[${nid}] 서버 개설 완료!`;renderAdminList();}
-function giveAdminCoin(k){const u=getUsers();if(u[k]){u[k].coins=(u[k].coins||0)+5;saveUsers(u);renderAdminList();}}
-function toggleCrownPerm(k){const u=getUsers();if(u[k]){u[k].crown=!u[k].crown;saveUsers(u);renderAdminList();}}
-function delUser(k){const u=getUsers();delete u[k];saveUsers(u);renderAdminList();}
-function renderAdminList(){const list=document.getElementById('adminList'),u=getUsers(),keys=Object.keys(u);list.innerHTML=keys.length?'':'<div style="text-align:center;color:#64748b;padding:8px">회원이 없습니다.</div>';keys.forEach(k=>{const row=document.createElement('div');row.className='list-item';row.innerHTML=`<span><b>${k}</b> (${u[k].pw}) · 코인 ${u[k].coins||0}</span><div style="display:flex;gap:3px"><button class="sm-btn y" onclick="giveAdminCoin('${k}')">+5코인</button><button class="sm-btn ${u[k].crown?'g':''}" onclick="toggleCrownPerm('${k}')">왕관</button><button class="sm-btn r" onclick="delUser('${k}')">삭제</button></div>`;list.appendChild(row);});}
+async function adminCreateUser(){
+  const nid=document.getElementById('newIdIn').value.trim(),npw=document.getElementById('newPwIn').value.trim(),msg=document.getElementById('admMsg');
+  if(!nid||!npw||nid===ADMIN_ID)return;
+  if(location.hostname.endsWith('netlify.app')){
+    try{
+      const res=await fetch(TOWN_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act:'createUser',id:nid,pw:npw})});
+      const data=await res.json();
+      if(!data.ok){msg.className='err-txt';msg.textContent=data.msg||'개설 실패';return;}
+      if(data.users)localStorage.setItem(STORE_KEY,JSON.stringify(data.users));
+      document.getElementById('newIdIn').value='';document.getElementById('newPwIn').value='';
+      msg.className='ok-txt';msg.textContent=`[${nid}] 서버 개설 완료!`;renderAdminList();return;
+    }catch(e){}
+  }
+  const u=getUsers();if(u[nid]){msg.className='err-txt';msg.textContent='이미 존재하는 아이디입니다.';return;}
+  u[nid]={pw:npw,coins:0,crown:false};localStorage.setItem(STORE_KEY,JSON.stringify(u));
+  document.getElementById('newIdIn').value='';document.getElementById('newPwIn').value='';
+  msg.className='ok-txt';msg.textContent=`[${nid}] 개설 완료!`;renderAdminList();
+}
+async function giveAdminCoin(k){
+  const u=getUsers();if(!u[k])return;
+  u[k].coins=(u[k].coins||0)+5;localStorage.setItem(STORE_KEY,JSON.stringify(u));renderAdminList();
+  if(location.hostname.endsWith('netlify.app')){
+    const res=await fetch(TOWN_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act:'adminPatch',id:k,addCoins:5})}).catch(()=>null);
+    const data=res?await res.json().catch(()=>null):null;
+    if(data&&data.users){localStorage.setItem(STORE_KEY,JSON.stringify(data.users));renderAdminList();}
+  }
+}
+async function toggleCrownPerm(k){
+  const u=getUsers();if(!u[k])return;
+  u[k].crown=!u[k].crown;localStorage.setItem(STORE_KEY,JSON.stringify(u));renderAdminList();
+  if(location.hostname.endsWith('netlify.app')){
+    const res=await fetch(TOWN_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act:'adminPatch',id:k,toggleCrown:true})}).catch(()=>null);
+    const data=res?await res.json().catch(()=>null):null;
+    if(data&&data.users){localStorage.setItem(STORE_KEY,JSON.stringify(data.users));renderAdminList();}
+  }
+}
+async function delUser(k){
+  const u=getUsers();delete u[k];localStorage.setItem(STORE_KEY,JSON.stringify(u));renderAdminList();
+  if(location.hostname.endsWith('netlify.app')){
+    const res=await fetch(TOWN_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({act:'deleteUser',id:k})}).catch(()=>null);
+    const data=res?await res.json().catch(()=>null):null;
+    if(data&&data.users){localStorage.setItem(STORE_KEY,JSON.stringify(data.users));renderAdminList();}
+  }
+}
+function renderAdminList(){
+  const list=document.getElementById('adminList'),u=getUsers(),keys=Object.keys(u);
+  list.innerHTML=keys.length?'':'<div style="text-align:center;color:#64748b;padding:8px">회원이 없습니다.</div>';
+  keys.forEach(k=>{
+    const row=document.createElement('div');row.className='list-item';
+    row.innerHTML=`<span><b>${k}</b> (${u[k].pw}) · 코인 ${u[k].coins||0}</span><div style="display:flex;gap:3px"><button class="sm-btn y" onclick="giveAdminCoin('${k}')">+5코인</button><button class="sm-btn ${u[k].crown?'g':''}" onclick="toggleCrownPerm('${k}')">왕관</button><button class="sm-btn r" onclick="delUser('${k}')">삭제</button></div>`;
+    list.appendChild(row);
+  });
+}
 async function openAdmin(){await pullServerUsers();renderAdminList();document.getElementById('adminModal').style.display='flex';}
 document.getElementById('loginBtn').addEventListener('click',submitAuth);
 document.getElementById('idInput').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});
