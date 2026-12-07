@@ -8,8 +8,8 @@ async function loadUsers() {
     const store = getStore("nemopig-db");
     const data = await store.get("users", { type: "json" });
     if (data && typeof data === "object") {
-      memUsers = data;
-      globalThis.__NEMOPIG_USERS__ = data;
+      memUsers = Object.assign({}, memUsers, data);
+      globalThis.__NEMOPIG_USERS__ = memUsers;
     }
   } catch (e) {}
   return memUsers;
@@ -39,18 +39,44 @@ export default async (req) => {
       return new Response(JSON.stringify({ ok: true, users }), { headers });
     }
 
-    if (body.act === "login") {
+    if (body.act === "createUser") {
       const users = await loadUsers();
-      const u = users[body.id];
-      if (!u || u.pw !== body.pw) {
-        return new Response(JSON.stringify({ ok: false }), { status: 401, headers });
+      if (!body.id || !body.pw) {
+        return new Response(JSON.stringify({ ok: false, msg: "아이디와 비밀번호를 입력하세요." }), { headers });
       }
-      return new Response(JSON.stringify({ ok: true, user: u }), { headers });
+      if (users[body.id]) {
+        return new Response(JSON.stringify({ ok: false, msg: "이미 존재하는 아이디입니다." }), { headers });
+      }
+      users[body.id] = { pw: body.pw, coins: 0, crown: false };
+      await saveUsersDB(users);
+      return new Response(JSON.stringify({ ok: true, users }), { headers });
+    }
+
+    if (body.act === "adminPatch") {
+      const users = await loadUsers();
+      if (body.id && users[body.id]) {
+        if (typeof body.addCoins === "number") users[body.id].coins = (users[body.id].coins || 0) + body.addCoins;
+        if (body.toggleCrown) users[body.id].crown = !users[body.id].crown;
+        await saveUsersDB(users);
+      }
+      return new Response(JSON.stringify({ ok: true, users }), { headers });
+    }
+
+    if (body.act === "deleteUser") {
+      const users = await loadUsers();
+      if (body.id && users[body.id]) {
+        delete users[body.id];
+        await saveUsersDB(users);
+      }
+      return new Response(JSON.stringify({ ok: true, users }), { headers });
     }
 
     if (body.act === "saveUsers") {
       if (body.users && typeof body.users === "object") {
-        await saveUsersDB(body.users);
+        const users = await loadUsers();
+        Object.assign(users, body.users);
+        await saveUsersDB(users);
+        return new Response(JSON.stringify({ ok: true, users }), { headers });
       }
       return new Response(JSON.stringify({ ok: true }), { headers });
     }
