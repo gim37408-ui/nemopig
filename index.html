@@ -76,7 +76,7 @@ canvas#worldC{display:block;width:100%;height:100%;background:#86efac;touch-acti
 </div>
 <div class="modal-bg" id="gameModal" style="display:none">
   <div class="box" style="max-width:400px">
-    <h2>네모돼지 게임방 & 힐링관</h2>
+    <h2>네모돼지 게임방 (1~9탄)</h2>
     <div class="list-box" id="gameList"></div>
     <button class="submit-btn" style="background:#475569" onclick="closeModal('gameModal')">닫기</button>
   </div>
@@ -169,14 +169,15 @@ chars.push(
   {id:13,name:'왕관오각',shape:'pentagon',bg:'#fed7aa',mini:false,crown:true,desc:'heo 허가 전용 왕관오각'}
 );
 const miniGames=[
-  {n:'힐링관 - 밤하늘의 네모돼지',f:'밤하늘의 네모돼지.html'},
   {n:'1탄 - 네모돼지의 미로 탈출',f:'네모돼지의 미로 탈출.html'},
   {n:'2탄 - 네모돼지의 하늘 점프',f:'네모돼지의 하늘 점프.html'},
-  {n:'3탄 - 네모돼지의 사과 받기',f:'네모돼지의 사과 받기.html'},
-  {n:'4탄 - 네모돼지의 장애물 달리기',f:'네모돼지의 장애물 달리기.html'},
-  {n:'5탄 - 네모돼지의 색깔 맞추기',f:'네모돼지의 색깔 맞추기.html'},
-  {n:'6탄 - 네모돼지의 보물 찾기',f:'네모돼지의 보물 찾기.html'},
-  {n:'7탄 - 네모돼지의 벽돌 깨기',f:'네모돼지의 벽돌 깨기.html'}
+  {n:'3탄 - 네모돼지의 숲속 탐험',f:'네모돼지의 숲속 탐험.html'},
+  {n:'4탄 - 네모돼지 피구',f:'네모돼지 피구.html'},
+  {n:'5탄 - 네모돼지의 합치기 퍼즐',f:'네모돼지의 합치기 퍼즐.html'},
+  {n:'6탄 - 네모돼지 vs 네모돼지',f:'네모돼지 vs 네모돼지.html'},
+  {n:'7탄 - 마황사를 숨긴 네모돼지 찾기',f:'마황사를 숨긴 네모돼지 찾기.html'},
+  {n:'8탄 - 무한의 돼지',f:'무한의 돼지.html'},
+  {n:'9탄 - 밤하늘의 네모돼지',f:'밤하늘의 네모돼지.html'}
 ];
 const facilities=[
   {type:'game',name:'게임방',x:45,y:58,w:125,h:72,col:'#ef4444'},
